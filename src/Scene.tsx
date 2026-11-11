@@ -60,8 +60,8 @@ function Sun() {
       <directionalLight
         ref={light}
         target={target}
-        color="#fff1d6"
-        intensity={2.3}
+        color="#ffe8c7"
+        intensity={2.15}
         castShadow
         shadow-mapSize={isTouch ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-24}
@@ -72,6 +72,7 @@ function Sun() {
         shadow-camera-far={80}
         shadow-bias={-0.0005}
         shadow-normalBias={0.04}
+        shadow-radius={2}
       />
     </>
   )
@@ -179,7 +180,7 @@ function SceneContents() {
         <>
           <color key="bg-n" attach="background" args={['#bfe6ff']} />
           <fog key="fog-n" attach="fog" args={['#dff3ff', 70, 190]} />
-          <hemisphereLight args={['#ffffff', '#a8d890', 1.55]} />
+          <hemisphereLight args={['#fff8ec', '#acd599', 1.6]} />
           <Sun />
           <Sky />
         </>
@@ -212,7 +213,7 @@ export default function Scene() {
   return (
     <Canvas
       flat
-      shadows={{ type: THREE.PCFSoftShadowMap }}
+      shadows={{ type: THREE.PCFShadowMap }}
       dpr={[1, isTouch ? 1.6 : 2]}
       camera={{ fov: 48, near: 0.5, far: 400, position: [0, 14, 34] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}

@@ -6,6 +6,7 @@ import { GlowPoints } from './MagicFx'
 import { game } from './game'
 import { useGame } from './store'
 import { completeMission } from './missions'
+import VisualGarden, { PilotWater } from './VisualGarden'
 import {
   ISLAND_R, PATHS, RING, trees, bushes, flowers, rocks, TOWER, BED, POND, LAMPS, makeRng,
 } from './layout'
@@ -54,6 +55,8 @@ function Vegetation() {
         pine1.push(it(1.5, 1, c))
         pine2.push(it(2.35, 1, c2))
         pine3.push(it(3.1, 1, c3))
+      } else if (Math.hypot(t.x - POND.x, t.z - POND.z) < 12) {
+        // Pilot crowns are replaced by richer, wind-driven clustered lobes.
       } else if (t.type === 'round') {
         const c = hsl(0.27 + t.tint * 0.08, 0.5, 0.52 + t.tint * 0.08)
         round1.push(it(2.05, 1, c, 0.9))
@@ -384,7 +387,7 @@ function Pond() {
       koi.current.rotation.y = -t * 0.7
       koi.current.position.y = 0.09 + Math.sin(t * 3) * 0.01
     }
-    pads.current.forEach((p, i) => p && (p.position.y = 0.1 + Math.sin(t * 1.2 + i * 2) * 0.012))
+    pads.current.forEach((p, i) => p && (p.position.y = 0.15 + Math.sin(t * 1.2 + i * 2) * 0.012))
   })
   const rr = makeRng(3)
   const stones = Array.from({ length: 11 }, (_, i) => {
@@ -394,14 +397,13 @@ function Pond() {
   const padPos: [number, number, number][] = [[1.2, 0.8, 0], [-1.4, -0.6, 1], [0.2, -1.6, 2], [-0.5, 1.5, 3]]
   return (
     <group position={[POND.x, 0, POND.z]}>
-      <P k="cyl" a={[POND.r, POND.r, 0.1, 14]} c="#5cc8e0" p={[0, 0.05, 0]} cast={false} recv />
-      <P k="cyl" a={[POND.r - 0.9, POND.r - 0.9, 0.11, 12]} c="#7fdaf0" p={[0, 0.055, 0]} cast={false} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.115, 0]}><circleGeometry args={[POND.r - 1.05, 14]} /><meshBasicMaterial color="#d9ffff" transparent opacity={.16} depthWrite={false} /></mesh>
+      <P k="cyl" a={[POND.r, POND.r, 0.1, 14]} c="#49a9a1" p={[0, 0.05, 0]} cast={false} recv />
+      <PilotWater />
       {stones.map((s, i) => (
         <P key={i} k="dode" a={[s.s, 0]} c={i % 2 ? '#c9c3b8' : '#b3ada1'} p={[s.x, s.s * 0.35, s.z]} s={[1, 0.7, 1]} />
       ))}
       {padPos.map(([x, z, i]) => (
-        <group key={i} position={[x, 0.1, z]} ref={(g) => { pads.current[i] = g }}>
+        <group key={i} position={[x, 0.15, z]} ref={(g) => { pads.current[i] = g }}>
           <P k="cyl" a={[0.4, 0.4, 0.03, 7]} c="#58c26a" cast={false} />
           {i % 2 === 0 && <P k="oct" a={[0.14, 0]} c="#ff9fc0" p={[0, 0.1, 0]} s={[1, 0.8, 1]} cast={false} />}
         </group>
@@ -545,6 +547,7 @@ export default function World() {
       <Ground />
       <Paths />
       <Vegetation />
+      <VisualGarden />
       <Tower />
       <CatBed />
       <Pond />
