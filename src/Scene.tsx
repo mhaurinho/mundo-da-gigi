@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import Gigi from './Gigi'
+import World from './World'
+import Products from './Products'
+import { ShopBuilding, Shelves } from './Shop'
+import { Effects, emit } from './Effects'
+import Billboards from './Billboards'
+import Airplane from './Airplane'
+import MagicWorld from './MagicWorld'
+import RainbowTrail from './RainbowTrail'
+import { PORTAL_DOOR, travel } from './portal'
+import { game } from './game'
+import { useGame } from './store'
+import { sfx, meow } from './audio'
+
+export const isTouch = typeof window !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)
+
+function Sky() {
+  const ref = useRef<THREE.Mesh>(null)
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: {
+          top: { value: new THREE.Color('#58b8ff') },
+          mid: { value: new THREE.Color('#a8dcff') },
+          bot: { value: new THREE.Color('#e9f7ff') },
+        },
+        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader:
+          'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = mix(bot, mid, smoothstep(-0.05, 0.25, h)); c = mix(c, top, smoothstep(0.2, 0.85, h)); gl_FragColor = vec4(c, 1.0); }',
+      }),
+    [],
+  )
+  useFrame(({ camera }) => ref.current?.position.copy(camera.position))
+  return (
+    <mesh ref={ref} material={mat} renderOrder={-10} frustumCulled={false}>
+      <sphereGeometry args={[180, 16, 10]} />
+    </mesh>
+  )
+}
+
+function Sun() {
+  const light = useRef<THREE.DirectionalLight>(null)
+  const target = useMemo(() => new THREE.Object3D(), [])
+  useFrame(() => {
+    const l = light.current
+    if (!l) return
+    l.position.set(game.pos.x + 16, 26, game.pos.z + 12)
+    target.position.set(game.pos.x, 0, game.pos.z)
+    target.updateMatrixWorld()
+  })
+  return (
+    <>
+      <primitive object={target} />
+      <directionalLight
+        ref={light}
+        target={target}
+        color="#fff1d6"
+        intensity={2.3}
+        castShadow
+        shadow-mapSize={isTouch ? [1024, 1024] : [2048, 2048]}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+        shadow-camera-near={1}
+        shadow-camera-far={80}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.04}
+      />
+    </>
+  )
+}
+
+const _look = new THREE.Vector3(0, 1, 0)
+const _des = new THREE.Vector3()
+
+function CameraRig() {
+  const { camera, size } = useThree()
+  const fovRef = useRef(48)
+  useEffect(() => {
+    camera.position.set(0, 14, 34)
+  }, [camera])
+  useFrame(({ clock }, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05)
+    const screen = useGame.getState().screen
+    const cam = camera as THREE.PerspectiveCamera
+    const portrait = size.width / size.height < 0.9
+    const k = portrait ? 1.5 : 1
+    let lookT: THREE.Vector3
+    const magic = useGame.getState().world === 'magic'
+    if (magic && screen !== 'start') {
+      const sp = Math.min(1, Math.hypot(game.vel.x, game.vel.y, game.vel.z) / 11)
+      _des.set(game.pos.x - game.vel.x * 0.12, game.pos.y + (6.4 + sp * 0.8) * k, game.pos.z + (11.5 + sp * 2.5) * k - game.vel.z * 0.1)
+      lookT = new THREE.Vector3(game.pos.x, game.pos.y + 0.9, game.pos.z - 1)
+    } else if (screen === 'start') {
+      const a = clock.elapsedTime * 0.1 + 0.3
+      _des.set(Math.sin(a) * 17, 8.5, 6 + Math.cos(a) * 17)
+      lookT = new THREE.Vector3(0, 1.5, 4)
+    } else {
+      const shake = game.crazyT > 0 ? Math.sin(clock.elapsedTime * 40) * 0.04 : 0
+      _des.set(game.pos.x + shake, 9.5 * k, game.pos.z + 11.5 * k)
+      lookT = new THREE.Vector3(game.pos.x, 0.9 + game.pos.y * 0.5, game.pos.z - 0.5)
+    }
+    const f = 1 - Math.exp(-(screen === 'start' ? 2 : magic ? 4 : 5) * dt)
+    if (game.camSnap) {
+      game.camSnap = false
+      camera.position.copy(_des)
+      _look.copy(lookT)
+    }
+    camera.position.lerp(_des, f)
+    _look.lerp(lookT, 1 - Math.exp(-8 * dt))
+    camera.lookAt(_look)
+    const targetFov = (game.crazyT > 0 ? 60 : 48) + Math.min(magic ? 9 : 5, game.speed * (magic ? 0.8 : 0.25))
+    fovRef.current += (targetFov - fovRef.current) * (1 - Math.exp(-4 * dt))
+    if (Math.abs(cam.fov - fovRef.current) > 0.01) {
+      cam.fov = fovRef.current
+      cam.updateProjectionMatrix()
+    }
+  })
+  return null
+}
+
+/** Aproximar da abertura da casinha do arranhador: convida a entrar; encostar entra. */
+function PortalWatcher() {
+  const t = useRef(0)
+  useFrame((_, dt) => {
+    const gs = useGame.getState()
+    if (gs.world !== 'normal' || gs.screen !== 'play' || game.frozen || gs.transition || gs.privacy || game.hidden) return
+    const d = Math.hypot(game.pos.x - PORTAL_DOOR.x, game.pos.z - PORTAL_DOOR.z)
+    t.current -= dt
+    if (d < 4.2 && game.pos.z > 0.6 && t.current <= 0 && game.portalCd <= 0) {
+      t.current = 12
+      gs.say('✨ Entrar no sonho? Encoste na abertura da casinha!')
+    }
+    if (d < 1.35 && game.pos.z > 0.5 && game.portalCd <= 0 && game.pos.y < 1) travel('magic')
+  })
+  return null
+}
+
+function Celebration() {
+  const screen = useGame((s) => s.screen)
+  const t = useRef(0)
+  useEffect(() => {
+    if (screen === 'won') {
+      sfx.fanfare()
+      setTimeout(() => meow(1.1), 700)
+      emit('confetti', game.pos.x, game.pos.y + 2, game.pos.z, 120, 3)
+      emit('heart', game.pos.x, game.pos.y + 1.5, game.pos.z, 30, 2.2)
+      game.hopT = 1
+    }
+  }, [screen])
+  useFrame((_, dt) => {
+    if (useGame.getState().screen !== 'won') return
+    t.current -= dt
+    if (t.current <= 0) {
+      t.current = 0.25
+      const a = Math.random() * 6.28
+      const r = 2 + Math.random() * 5
+      emit('confetti', game.pos.x + Math.cos(a) * r, 5 + Math.random() * 3, game.pos.z + Math.sin(a) * r, 8, 0.6, 0.1)
+      emit('heart', game.pos.x + Math.cos(a) * 1.5, game.pos.y + 1, game.pos.z + Math.sin(a) * 1.5, 2, 1.2)
+      if (game.hopT <= 0) game.hopT = 0.9
+    }
+  })
+  return null
+}
+
+function SceneContents() {
+  const world = useGame((s) => s.world)
+  const normal = world === 'normal'
+  return (
+    <>
+      {normal ? (
+        <>
+          <color key="bg-n" attach="background" args={['#bfe6ff']} />
+          <fog key="fog-n" attach="fog" args={['#dff3ff', 70, 190]} />
+          <hemisphereLight args={['#ffffff', '#a8d890', 1.55]} />
+          <Sun />
+          <Sky />
+        </>
+      ) : (
+        <>
+          <color key="bg-m" attach="background" args={['#0a0630']} />
+          <fog key="fog-m" attach="fog" args={['#2b1a66', 90, 320]} />
+        </>
+      )}
+      <CameraRig />
+      <group visible={normal}>
+        <World />
+        <ShopBuilding />
+        <Shelves />
+        <Products />
+        <Billboards />
+        <Airplane />
+      </group>
+      {!normal && <MagicWorld />}
+      <RainbowTrail />
+      <PortalWatcher />
+      <Gigi />
+      <Effects />
+      <Celebration />
+    </>
+  )
+}
+
+export default function Scene() {
+  return (
+    <Canvas
+      flat
+      shadows={{ type: THREE.PCFShadowMap }}
+      dpr={[1, isTouch ? 1.6 : 2]}
+      camera={{ fov: 48, near: 0.5, far: 400, position: [0, 14, 34] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      style={{ position: 'absolute', inset: 0, touchAction: 'none' }}
+    >
+      <SceneContents />
+    </Canvas>
+  )
+}
