@@ -16,7 +16,13 @@ export const MISSIONS: MissionDef[] = [
   { id: 'boats', icon: '⛵', label: 'Veja os barquinhos da lagoa' },
   { id: 'portal', icon: '✨', label: 'Descubra o mundo secreto' },
   { id: 'queen', icon: '👑', label: 'Torne-se a rainha do sonho' },
+  { id: 'toy-ball', icon: '🟠', label: 'Corra atrás da bolinha AFP' },
+  { id: 'toy-yarn', icon: '🧶', label: 'Leve o novelo para a caminha' },
+  { id: 'toy-mouse', icon: '🐭', label: 'Alcance o ratinho Catnip Yeowww' },
+  { id: 'toy-wand', icon: '🪶', label: 'Vença a varinha para gatos' },
+  { id: 'toy-boxes', icon: '📦', label: 'Faça bagunça na Boutique' },
 ]
+export const TOY_MISSION_IDS = ['toy-ball', 'toy-yarn', 'toy-mouse', 'toy-wand', 'toy-boxes'] as const
 export const STAR_TOTAL = 7
 export type EmoteKind = 'lie' | 'sing' | 'lick' | 'knead' | 'purr'
 

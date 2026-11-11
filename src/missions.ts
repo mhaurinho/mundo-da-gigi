@@ -1,4 +1,4 @@
-import { useGame, MISSIONS } from './store'
+import { useGame, MISSIONS, TOY_MISSION_IDS } from './store'
 import { game } from './game'
 import { emit } from './Effects'
 import { sfx, meow } from './audio'
@@ -17,6 +17,7 @@ export function completeMission(id: string) {
   emit('star', game.pos.x, game.pos.y + 1.4, game.pos.z, 12, 2.2)
   emit('confetti', game.pos.x, game.pos.y + 1.4, game.pos.z, 26, 1.6)
   gs.addHappiness(5)
+  if (TOY_MISSION_IDS.every((toyId) => done[toyId])) toysDone()
   if (MISSIONS.every((m) => done[m.id])) allDone()
 }
 
@@ -27,6 +28,15 @@ export function tryProduct(variant: string) {
   const tried = [...gs.tried, variant]
   useGame.setState({ tried })
   if (tried.length >= 5) completeMission('try5')
+}
+
+function toysDone() {
+  setTimeout(() => {
+    const name = ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[useGame.getState().selectedCat]
+    useGame.getState().say(`${name} é a campeã das brincadeiras! 🏆`)
+    meow(1.25)
+    emit('confetti', game.pos.x, game.pos.y + 1.5, game.pos.z, 72, 3.2, 1.7)
+  }, 450)
 }
 
 function allDone() {

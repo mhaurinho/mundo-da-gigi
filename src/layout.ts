@@ -34,6 +34,7 @@ export const BILLBOARD_RIO = { x: 6.6, z: -12.6, rot: -0.32, w: 3.3, h: 4.2 }
 export const BILLBOARD_LOGO = { x: 12.4, z: -13.6, rot: -0.45, w: 2.5 }
 export const SPAWN = { x: 0, z: 7 }
 export const LAMPS: [number, number][] = [[-3.2, -9], [3.2, -9], [8, 8], [-9, 11]]
+export const TOY_GARDEN = { x: 14, z: -6.3, r: 5.6 }
 
 rects.push(
   { x: SHOP.x, z: SHOP.z, hw: SHOP.hw, hd: SHOP.hd },
@@ -118,6 +119,7 @@ function free(x: number, z: number, margin: number) {
   if (Math.hypot(x - TOWER.x, z - TOWER.z) < 6.8 + margin * 0.3) return false
   if (Math.hypot(x - BED.x, z - BED.z) < BED.r + margin) return false
   if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < 3) return false
+  if (Math.hypot(x - TOY_GARDEN.x, z - TOY_GARDEN.z) < TOY_GARDEN.r + margin) return false
   if (Math.abs(x - SHOP.x) < SHOP.hw + margin + 1.5 && z < SHOP.z + SHOP.hd + margin + 4 && z > SHOP.z - SHOP.hd - margin) return false
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + margin) return false
   if (Math.hypot(x - LITTER.x, z - LITTER.z) < 4.5 + margin * 0.3) return false

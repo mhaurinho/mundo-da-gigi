@@ -9,6 +9,7 @@ import { Effects, emit } from './Effects'
 import Billboards from './Billboards'
 import MagicWorld from './MagicWorld'
 import RainbowTrail from './RainbowTrail'
+import Toys from './Toys'
 import { PORTAL_DOOR, travel } from './portal'
 import { game } from './game'
 import { useGame } from './store'
@@ -195,6 +196,7 @@ function SceneContents() {
         <Shelves />
         <Products />
         <Billboards />
+        <Toys />
       </group>
       {!normal && <MagicWorld />}
       <RainbowTrail />

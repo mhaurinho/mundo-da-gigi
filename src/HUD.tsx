@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CATS, type CatId } from './Cat'
-import { useGame, STAR_TOTAL } from './store'
+import { useGame, STAR_TOTAL, TOY_MISSION_IDS } from './store'
 import { Joystick, ActionButtons, FlyButtons } from './Joystick'
 import { isTouch } from './Scene'
 import { initAudio, sfx, meow } from './audio'
@@ -41,9 +41,10 @@ function Happiness() {
   const h = useGame((s) => s.happiness); const snacks = useGame((s) => s.snacks); const muted = useGame((s) => s.muted)
   const toggle = useGame((s) => s.toggleMute); const musicOn = useGame((s) => s.musicOn); const toggleMusic = useGame((s) => s.toggleMusic)
   const name = CATS[useGame((s) => s.selectedCat)].name
+  const toyDone = useGame((s) => TOY_MISSION_IDS.filter((id) => s.done[id]).length)
   const choose = useGame((s) => s.chooseCat); const id = useGame((s) => s.selectedCat)
   const swap = () => { resetGameState(); choose(id) }
-  return <div className="hud-top"><div className="panel happy"><div className="happy-title"><span>Felicidade da {name}</span><b>{Math.round(h)}%</b></div><div className="bar"><div className="fill" style={{ width: `${h}%` }}><div className="shine" /></div><div className="hearts">{[0,1,2,3,4].map((i) => <span key={i} className={h >= (i + 1) * 20 ? 'on' : h >= i * 20 + 10 ? 'half' : ''}>♥</span>)}</div></div><div className="snacks">🐟 Petiscos comidos: <b>{snacks}</b></div></div><div className="side-btns"><button className="panel mute" onClick={swap} aria-label="Trocar gatinho" title="Trocar gatinho">🐾</button><button className="panel mute" onClick={toggle} aria-label="som">{muted ? '🔇' : '🔊'}</button><button className="panel mute" onClick={toggleMusic} aria-label="música" aria-pressed={musicOn}>{musicOn ? '🎵' : '🔈'}</button><MissionsButton /></div></div>
+  return <div className="hud-top"><div className="panel happy"><div className="happy-title"><span>Felicidade da {name}</span><b>{Math.round(h)}%</b></div><div className="bar"><div className="fill" style={{ width: `${h}%` }}><div className="shine" /></div><div className="hearts">{[0,1,2,3,4].map((i) => <span key={i} className={h >= (i + 1) * 20 ? 'on' : h >= i * 20 + 10 ? 'half' : ''}>♥</span>)}</div></div><div className="snacks">🐟 Petiscos comidos: <b>{snacks}</b></div><div className="snacks toys-count" title="Brincadeiras do Cantinho de Brincar">🧶 Brincadeiras: <b>{toyDone}/5</b></div></div><div className="side-btns"><button className="panel mute" onClick={swap} aria-label="Trocar gatinho" title="Trocar gatinho">🐾</button><button className="panel mute" onClick={toggle} aria-label="som">{muted ? '🔇' : '🔊'}</button><button className="panel mute" onClick={toggleMusic} aria-label="música" aria-pressed={musicOn}>{musicOn ? '🎵' : '🔈'}</button><MissionsButton /></div></div>
 }
 function Toast() { const toast = useGame((s) => s.toast); return toast ? <div className="toast" key={toast.id}>{toast.text}</div> : null }
 function Oops() { const oops = useGame((s) => s.oops); const name = CATS[useGame((s) => s.selectedCat)].name; return oops ? <div className="oops" key={oops}>{name}!!! 😤</div> : null }
