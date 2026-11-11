@@ -381,6 +381,14 @@ export default function Cat({ catId }: { catId?: CatId }) {
       }
     }
 
+    // A 280 ms front-paw swipe only after actual toy contact, never on proximity alone.
+    const pawAge = g.time - g.pawAt
+    if (pawAge >= 0 && pawAge < .28 && !g.flying && !g.emote) {
+      const swipe = Math.sin(pawAge / .28 * Math.PI)
+      legs[0].current!.rotation.x = -1.45 * swipe
+      hd.rotation.x -= swipe * .12
+    }
+
     // ---------- emotes: mistura a pose procedural por cima da animação normal ----------
     if (g.emote) s.kind = g.emote
     s.pm += ((g.emote ? 1 : 0) - s.pm) * (1 - Math.exp(-9 * dt))

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useQuality } from './quality'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 export type FxKind = 'heart' | 'star' | 'confetti' | 'leaf' | 'zzz' | 'note'
@@ -36,6 +37,7 @@ const PALETTES: Record<FxKind, string[]> = {
 }
 
 export function emit(kind: FxKind, x: number, y: number, z: number, count: number, spread = 1, up = 1) {
+  if (useQuality.getState().mode === 'light') count = Math.max(1, Math.ceil(count * .45))
   const pool = pools[kind]
   const pal = PALETTES[kind]
   for (let i = 0; i < count; i++) {

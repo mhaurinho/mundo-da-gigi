@@ -10,6 +10,7 @@ export const game = {
   grounded: true,
   crazyT: 0,
   hopT: 0, // pulinho feliz ao comer
+  pawAt: -10, // impacto real com brinquedo: patada curta
   frozen: false,
   hidden: false,
   time: 0,
@@ -27,6 +28,7 @@ export function resetGameState() {
   game.vel.set(0, 0, 0)
   game.crazyT = 0
   game.hopT = 0
+  game.pawAt = -10
   game.frozen = false
   game.hidden = false
   game.emote = null

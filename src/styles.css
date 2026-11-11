@@ -224,6 +224,30 @@ kbd { display: inline-block; min-width: 26px; padding: 2px 7px; margin-right: 4p
 .action-btns.fly .abtn:active { transform: translateY(4px); }
 @media (max-width: 700px) { .stars-hud { top: auto; bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); left: 50%; font-size: 15px; } }
 
+/* ---- v8: bounded, opt-in exploration controls ---- */
+.usability { position:absolute; z-index:22; left:12px; top:max(154px, calc(env(safe-area-inset-top) + 146px)); width:202px; display:grid; gap:6px; max-height:calc(100dvh - 240px); overflow:auto; scrollbar-width:thin; pointer-events:auto; touch-action:pan-y; }
+.usability details { padding:0 9px 7px; border-radius:12px; }
+.usability summary { min-height:40px; cursor:pointer; padding:10px 2px 4px; font-size:13px; font-weight:800; }
+.usability details:not([open]) { padding-bottom:0; }
+.usability button { min-height:40px; min-width:40px; color:#fff; background:#38424f; border:1px solid #738092; border-radius:8px; cursor:pointer; font:800 12px var(--font); padding:6px; touch-action:manipulation; }
+.usability button[aria-pressed="true"] { background:#096c70; border-color:#b0ffef; }
+.usability button:focus-visible, .usability summary:focus-visible { outline:3px solid #ffd56a; outline-offset:2px; }
+.camera-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+.camera-grid button { font-size:20px; }
+.camera-pad { padding:14px 4px; margin:6px 0; text-align:center; border:1px dashed #92a7b6; border-radius:8px; font-size:11px; touch-action:none; cursor:grab; }
+.usability small { display:block; margin-top:5px; color:#e1e9f4; font-size:10px; line-height:1.35; }
+.destination-options { display:flex; flex-wrap:wrap; gap:4px; }
+.destination-options button { flex:1; }
+.destinations .destination-options { display:grid; grid-template-columns:1fr 1fr; }
+.destinations .destination-options button:first-child { grid-column:1 / -1; }
+.destination-guide { padding:4px 6px; display:flex; gap:5px; align-items:center; border-radius:12px; font-size:11px; }
+.destination-guide > span { display:inline-block; font-size:25px; color:#ffe4a0; }
+.destination-guide small { margin:0; white-space:nowrap; }
+.destination-guide button { margin-left:auto; }
+@media (pointer:coarse) { .usability { max-height:calc(100dvh - 370px); } }
+@media (max-width:600px) { .usability { width:178px; } }
+@media (max-height:540px) { .usability { left:50%; transform:translateX(-50%); top:8px; width:190px; max-height:calc(100dvh - 170px); } }
+
 /* ---- v4: escolha dos gatinhos ---- */
 .chooser-card { width: min(900px, 100%); padding: 22px; }
 .chooser-card h1 { font-size: clamp(29px, 5vw, 46px); }

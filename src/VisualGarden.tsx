@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game } from './game'
+import { useQuality } from './quality'
 import { useGame } from './store'
 import { BED, POND, TOY_GARDEN, PATHS, RING, circles, rects, trees, makeRng, distToSegment } from './layout'
 
@@ -41,6 +42,7 @@ function windMaterial(amount: number, grass = false) {
 }
 
 function GrassClusters() {
+  const pretty = useQuality(s => s.mode === 'pretty')
   const ref = useRef<THREE.InstancedMesh>(null)
   const data = useMemo(() => {
     const r = makeRng(7081)
@@ -88,6 +90,7 @@ function GrassClusters() {
   useFrame(({ clock }, dt) => {
     const mesh = ref.current
     if (!mesh || useGame.getState().world !== 'normal') return
+    mesh.count = pretty ? data.length : Math.ceil(data.length * .4)
     wind.time.value = clock.elapsedTime
     const interactive = !game.flying && game.grounded && !game.hidden && useGame.getState().screen === 'play'
     let changed = false
@@ -203,25 +206,29 @@ function PawPrints() {
 }
 
 export function PilotWater() {
+  const pretty = useQuality(s => s.mode === 'pretty')
   const material = useMemo(() => new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uRadius: { value: POND.r } },
+    uniforms: { uTime: { value: 0 }, uRadius: { value: POND.r }, uFinish: { value: 1 } },
     vertexShader: `varying vec2 vP; uniform float uTime; void main(){vP=position.xy;vec3 p=position;
       p.z=sin(p.x*2.6+uTime*.9)*.012+cos(p.y*3.-uTime*.7)*.009;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec2 vP; uniform float uTime; uniform float uRadius;
+    fragmentShader: `varying vec2 vP; uniform float uTime; uniform float uRadius; uniform float uFinish;
       void main(){float r=length(vP);float w=sin(vP.x*3.4+sin(vP.y*2.+uTime*.6)+uTime*.8);
         vec3 c=mix(vec3(.09,.52,.52),vec3(.27,.73,.68),.5+.5*sin(vP.y*1.8+w*.35));
         float edge=1.-smoothstep(.10,.50,uRadius-r);
         float ripple=smoothstep(.92,.995,sin(r*15.-uTime*1.1+sin(atan(vP.y,vP.x)*7.)*.5));
         float streak=smoothstep(.97,1.,w)*.09;
         c=mix(c,vec3(.80,.94,.83),edge*(.12+ripple*.34)+streak);
+        float glint=pow(max(0.,sin(vP.x*5.2+uTime*.65)*cos(vP.y*4.6-uTime*.4)),18.);
+        c+=vec3(.20,.17,.09)*glint*uFinish*(1.-edge);
         gl_FragColor=vec4(c,1.);}`,
   }), [])
   useEffect(() => () => material.dispose(), [material])
-  useFrame(({ clock }) => { if (useGame.getState().world === 'normal') material.uniforms.uTime.value = clock.elapsedTime })
+  useFrame(({ clock }) => { if (useGame.getState().world === 'normal') { material.uniforms.uTime.value = clock.elapsedTime; material.uniforms.uFinish.value = pretty ? 1 : 0 } })
   return <mesh name="pilot-water" rotation={[-Math.PI / 2, 0, 0]} position={[0, .118, 0]} material={material}><circleGeometry args={[POND.r, 48, 0, Math.PI * 2]} /></mesh>
 }
 
 export default function VisualGarden() {
-  return <><GrassClusters /><PilotFoliage /><FallenLeaves /><PawPrints /></>
+  const pretty = useQuality(s => s.mode === 'pretty')
+  return <><GrassClusters /><PilotFoliage />{pretty && <FallenLeaves />}<PawPrints /></>
 }

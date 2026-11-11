@@ -7,6 +7,15 @@ import { useGame } from './store'
 import { completeMission } from './missions'
 import { emit } from './Effects'
 import { sfx } from './audio'
+import { createImpactGate } from './impactGate'
+
+const impactReady = createImpactGate(.4)
+function toyImpact(x: number, y: number, z: number, sound = true) {
+  if (!impactReady(game.time)) return
+  game.pawAt = game.time
+  emit('star', x, y, z, 5, 1.1, .5)
+  if (sound) sfx.pop()
+}
 
 const AREA = { x: 14, z: -6.3, rx: 4.7, rz: 3.5 }
 const name = () => ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[useGame.getState().selectedCat]
@@ -55,6 +64,7 @@ function Balls() {
         b.vx += (dx / d) * (4 + game.speed * .32) * dt
         b.vz += (dz / d) * (4 + game.speed * .32) * dt
         b.bounce = false
+        toyImpact(gx, .45, gz)
       }
       const moving = Math.hypot(b.vx, b.vz) > .45
       if (inPlay() && d < 3.1 && game.speed > 3.2 && moving && !b.done) b.chase += dt
@@ -79,7 +89,7 @@ function Balls() {
       o.rotation.x += b.vz * dt * 3; o.rotation.z -= b.vx * dt * 3
     })
   })
-  return <>{balls.current.map((_, i) => <group key={i} ref={(o) => { refs.current[i] = o }}><P k="sphere" a={[.34, 8, 6]} c={colors[i]} /><P k="torus" a={[.23, .035, 5, 9]} c="#fff4d5" r={[Math.PI / 2, 0, 0]} cast={false} /></group>)}</>
+  return <>{balls.current.map((_, i) => <group name={`toy-ball-${i}`} key={i} ref={(o) => { refs.current[i] = o }}><P k="sphere" a={[.34, 8, 6]} c={colors[i]} /><P k="torus" a={[.23, .035, 5, 9]} c="#fff4d5" r={[Math.PI / 2, 0, 0]} cast={false} /></group>)}</>
 }
 
 function Yarn() {
@@ -90,7 +100,7 @@ function Yarn() {
     const dt = Math.min(raw, .05), s = st.current, o = ball.current
     if (!o) return
     const gx = AREA.x + s.x, gz = AREA.z + s.z, dx = gx - game.pos.x, dz = gz - game.pos.z, d = Math.hypot(dx, dz) || 1
-    if (inPlay() && d < 1.3 && game.speed > .35) { s.vx += dx / d * 5 * dt; s.vz += dz / d * 5 * dt }
+    if (inPlay() && d < 1.3 && game.speed > .35) { s.vx += dx / d * 5 * dt; s.vz += dz / d * 5 * dt; toyImpact(gx, .5, gz) }
     s.x += s.vx * dt; s.z += s.vz * dt
     if (Math.abs(s.x) > AREA.rx - .6) s.vx *= -.35
     if (Math.abs(s.z) > AREA.rz - .6) s.vz *= -.35
@@ -101,7 +111,7 @@ function Yarn() {
     if (thread.current) { thread.current.visible = sp > .18; thread.current.scale.z = Math.min(1.3, sp * .35); thread.current.rotation.y = Math.atan2(s.vx, s.vz); thread.current.position.set(AREA.x + s.x - s.vx * .18, .1, AREA.z + s.z - s.vz * .18) }
     if (!s.won && Math.hypot(s.x - target.x, s.z - target.z) < .82) { s.won = true; completeMission('toy-yarn'); useGame.getState().say(`Mini objetivo: ${name()} levou o novelo para a caminha! 🛏️`); emit('heart', AREA.x + target.x, .9, AREA.z + target.z, 12, 1.6) }
   })
-  return <><group position={[AREA.x + target.x, .06, AREA.z + target.z]}><P k="cyl" a={[.82, .82, .05, 10]} c="#9fded8" cast={false} /><P k="torus" a={[.82, .06, 5, 10]} c={COLORS.teal} r={[Math.PI / 2, 0, 0]} /></group><mesh ref={thread} position={[0, .1, 0]}><boxGeometry args={[.035, .025, 1]} /><meshLambertMaterial color="#f5b9d0" /></mesh><group ref={ball}><P k="sphere" a={[.5, 9, 7]} c="#ef91bc" /><P k="torus" a={[.43, .028, 5, 10]} c="#fff1dc" r={[Math.PI / 2, 0, 0]} cast={false} /><P k="torus" a={[.43, .028, 5, 10]} c="#fff1dc" r={[0, Math.PI / 2, 0]} cast={false} /></group></>
+  return <><group position={[AREA.x + target.x, .06, AREA.z + target.z]}><P k="cyl" a={[.82, .82, .05, 10]} c="#9fded8" cast={false} /><P k="torus" a={[.82, .06, 5, 10]} c={COLORS.teal} r={[Math.PI / 2, 0, 0]} /></group><mesh ref={thread} position={[0, .1, 0]}><boxGeometry args={[.035, .025, 1]} /><meshLambertMaterial color="#f5b9d0" /></mesh><group name="toy-yarn" ref={ball}><P k="sphere" a={[.5, 9, 7]} c="#ef91bc" /><P k="torus" a={[.43, .028, 5, 10]} c="#fff1dc" r={[Math.PI / 2, 0, 0]} cast={false} /><P k="torus" a={[.43, .028, 5, 10]} c="#fff1dc" r={[0, Math.PI / 2, 0]} cast={false} /></group></>
 }
 
 function Mouse() {
@@ -116,7 +126,7 @@ function Mouse() {
       const a = game.time * 8 + s.seed
       s.x += (Math.cos(a) * 1.7 + .8) * dt; s.z += Math.sin(a * 1.7) * 2.1 * dt
       s.x = THREE.MathUtils.clamp(s.x, -3.6, 3.6); s.z = THREE.MathUtils.clamp(s.z, -2.5, 2.5)
-      if (inPlay() && game.time - s.started > .45 && d < .85) { s.caught = true; s.fleeing = 0; game.crazyT = Math.max(game.crazyT, 8); useGame.getState().setCrazyLeft(Math.ceil(game.crazyT)); completeMission('toy-mouse'); useGame.getState().say(`${name()} alcançou o ratinho Catnip Yeowww! 🌿`); emit('leaf', AREA.x + s.x, .8, AREA.z + s.z, 24, 2.4); sfx.turbo() }
+      if (inPlay() && game.time - s.started > .45 && d < .85) { s.caught = true; s.fleeing = 0; toyImpact(AREA.x + s.x, .35, AREA.z + s.z, false); game.crazyT = Math.max(game.crazyT, 8); useGame.getState().setCrazyLeft(Math.ceil(game.crazyT)); completeMission('toy-mouse'); useGame.getState().say(`${name()} alcançou o ratinho Catnip Yeowww! 🌿`); emit('leaf', AREA.x + s.x, .8, AREA.z + s.z, 24, 2.4); sfx.turbo() }
       else if (s.fleeing <= 0) { s.x = .55; s.z = -.95 }
     }
     o.position.set(AREA.x + s.x, .28 + Math.sin(game.time * 10) * .04, AREA.z + s.z); o.rotation.y = Math.sin(game.time * 7) * .35
@@ -134,15 +144,15 @@ function WandGame() {
     if (inPlay() && nearBase < 2.15 && !s.done) s.active = true
     const p = points[Math.floor(game.time * 1.25) % points.length]
     o.position.set(AREA.x + p[0], .92 + Math.sin(game.time * 7) * .18, AREA.z + p[1]); o.rotation.z = Math.sin(game.time * 8) * .5
-    if (s.active && inPlay() && game.time > s.next && localDistance(p[0], p[1]) < .78) {
-      s.hits++; s.next = game.time + .65; s.last = game.time; emit('star', o.position.x, 1, o.position.z, 7, 1.4); sfx.pop()
+    if (s.active && !s.done && inPlay() && game.time > s.next && localDistance(p[0], p[1]) < .78) {
+      toyImpact(o.position.x, 1, o.position.z, false); s.hits++; s.next = game.time + .65; s.last = game.time; emit('star', o.position.x, 1, o.position.z, 7, 1.4); sfx.pop()
       if (s.hits >= 3) { s.done = true; useGame.getState().addHappiness(10); completeMission('toy-wand'); useGame.getState().say(`${name()} venceu a varinha para gatos! +15 felicidade 🪶`) }
       else useGame.getState().say(`Patada ${s.hits}/3 na varinha! 🐾`)
     }
     if (s.active && !s.done && game.time - s.last > 7 && s.last > 0) s.active = false
     void dt
   })
-  return <><group position={[AREA.x + 1.35, .65, AREA.z - .25]} rotation={[0, 0, -.3]}><P k="cyl" a={[.04, .04, 1.8, 6]} c={COLORS.teal} /><P k="cyl" a={[.06, .06, .45, 6]} c={COLORS.orange} p={[0, -.63, 0]} /></group><group ref={feather}><P k="sphere" a={[.08, 5, 4]} c="#ffd23f" /><P k="cone" a={[.16, .52, 3]} c="#ff8fb1" p={[.05, .18, 0]} r={[0, 0, -.4]} s={[1, 1, .3]} /><P k="cone" a={[.14, .44, 3]} c="#7bdff2" p={[-.08, .13, 0]} r={[0, 0, .35]} s={[1, 1, .3]} /></group></>
+  return <><group position={[AREA.x + 1.35, .65, AREA.z - .25]} rotation={[0, 0, -.3]}><P k="cyl" a={[.04, .04, 1.8, 6]} c={COLORS.teal} /><P k="cyl" a={[.06, .06, .45, 6]} c={COLORS.orange} p={[0, -.63, 0]} /></group><group name="toy-feather" ref={feather}><P k="sphere" a={[.08, 5, 4]} c="#ffd23f" /><P k="cone" a={[.16, .52, 3]} c="#ff8fb1" p={[.05, .18, 0]} r={[0, 0, -.4]} s={[1, 1, .3]} /><P k="cone" a={[.14, .44, 3]} c="#7bdff2" p={[-.08, .13, 0]} r={[0, 0, .35]} s={[1, 1, .3]} /></group></>
 }
 
 function ToyBoxes() {
@@ -153,11 +163,11 @@ function ToyBoxes() {
   ], [])
   useFrame((_, raw) => {
     const dt = Math.min(raw, .05), s = st.current
-    if (!s.knocked && inPlay() && localDistance(3.35, -1.05) < 1.55 && game.speed > 6) { s.knocked = true; s.at = game.time; s.reset = game.time + 12; completeMission('toy-boxes'); useGame.getState().say(`${name()} fez bagunça na Boutique! 😼`); sfx.crash(); emit('star', AREA.x + 3.35, 1, AREA.z - 1.05, 12, 2) }
+    if (!s.knocked && inPlay() && localDistance(3.35, -1.05) < 1.55 && game.speed > 6) { toyImpact(AREA.x + 3.35, .7, AREA.z - 1.05, false); s.knocked = true; s.at = game.time; s.reset = game.time + 12; completeMission('toy-boxes'); useGame.getState().say(`${name()} fez bagunça na Boutique! 😼`); sfx.crash(); emit('star', AREA.x + 3.35, 1, AREA.z - 1.05, 12, 2) }
     if (s.knocked && game.time > s.reset) { s.knocked = false; useGame.getState().say('As caixinhas se arrumaram magicamente ✨') }
-    boxes.forEach((b, i) => { const o = refs.current[i]; if (!o) return; const fallen = s.knocked && game.time > s.at + i * .11; const t = fallen ? Math.min(1, (game.time - s.at - i * .11) * 2.5) : 0; const targetX = b.x + (fallen ? (i - 1.5) * .48 : 0); const targetZ = b.z + (fallen ? (i % 2 ? -.62 : .62) : 0); o.position.x += (AREA.x + targetX - o.position.x) * Math.min(1, dt * 6); o.position.z += (AREA.z + targetZ - o.position.z) * Math.min(1, dt * 6); o.position.y += ((fallen ? .25 : .34) - o.position.y) * Math.min(1, dt * 8); o.rotation.z += ((fallen ? (i % 2 ? -.95 : .95) : 0) - o.rotation.z) * Math.min(1, dt * 7); o.rotation.x += ((fallen ? (i - 1.5) * .35 : 0) - o.rotation.x) * Math.min(1, dt * 7); void t })
+    boxes.forEach((b, i) => { const o = refs.current[i]; if (!o) return; const fallen = s.knocked && game.time > s.at + i * .11; if (fallen && !o.userData.impacted) { o.userData.impacted = true; emit('star', o.position.x, .2, o.position.z, 4, .8, .25) }; if (!fallen) o.userData.impacted = false; const t = fallen ? Math.min(1, (game.time - s.at - i * .11) * 2.5) : 0; const targetX = b.x + (fallen ? (i - 1.5) * .48 : 0); const targetZ = b.z + (fallen ? (i % 2 ? -.62 : .62) : 0); o.position.x += (AREA.x + targetX - o.position.x) * Math.min(1, dt * 6); o.position.z += (AREA.z + targetZ - o.position.z) * Math.min(1, dt * 6); o.position.y += ((fallen ? .25 : .34) - o.position.y) * Math.min(1, dt * 8); o.rotation.z += ((fallen ? (i % 2 ? -.95 : .95) : 0) - o.rotation.z) * Math.min(1, dt * 7); o.rotation.x += ((fallen ? (i - 1.5) * .35 : 0) - o.rotation.x) * Math.min(1, dt * 7); void t })
   })
-  return <><P k="box" a={[1.55, .18, 1.25]} c="#8b5a3a" p={[AREA.x + 3.36, .12, AREA.z - 1.05]} /><P k="box" a={[1.7, .08, 1.4]} c="#ffd9a8" p={[AREA.x + 3.36, .24, AREA.z - 1.05]} cast={false} />{boxes.map((b, i) => <group key={i} ref={(o) => { refs.current[i] = o }} position={[AREA.x + b.x, .34, AREA.z + b.z]}><P k="box" a={[.52, .52, .52]} c={b.c} /><P k="box" a={[.57, .09, .57]} c="#fff1dc" p={[0, .29, 0]} /></group>)}</>
+  return <><P k="box" a={[1.55, .18, 1.25]} c="#8b5a3a" p={[AREA.x + 3.36, .12, AREA.z - 1.05]} /><P k="box" a={[1.7, .08, 1.4]} c="#ffd9a8" p={[AREA.x + 3.36, .24, AREA.z - 1.05]} cast={false} />{boxes.map((b, i) => <group name={`toy-box-${i}`} key={i} ref={(o) => { refs.current[i] = o }} position={[AREA.x + b.x, .34, AREA.z + b.z]}><P k="box" a={[.52, .52, .52]} c={b.c} /><P k="box" a={[.57, .09, .57]} c="#fff1dc" p={[0, .29, 0]} /></group>)}</>
 }
 
 function Puzzle() {
@@ -167,7 +177,7 @@ function Puzzle() {
   const colors = ['#ff6f91', '#ffd23f', '#7bdff2', '#8fe27d']
   useFrame((_, raw) => {
     const dt = Math.min(raw, .05), s = st.current
-    pieces.forEach(([x, z], i) => { if (inPlay() && !s.hit[i] && localDistance(x, z) < .75) { s.hit[i] = true; emit('star', AREA.x + x, .5, AREA.z + z, 4, .8) }; const o = refs.current[i]; if (o && s.hit[i]) { o.position.y += (.18 - o.position.y) * Math.min(1, dt * 8); o.rotation.y += (Math.PI / 2 - o.rotation.y) * Math.min(1, dt * 6) } })
+    pieces.forEach(([x, z], i) => { if (inPlay() && !s.hit[i] && localDistance(x, z) < .75) { s.hit[i] = true; toyImpact(AREA.x + x, .35, AREA.z + z); emit('star', AREA.x + x, .5, AREA.z + z, 4, .8) }; const o = refs.current[i]; if (o && s.hit[i]) { o.position.y += (.18 - o.position.y) * Math.min(1, dt * 8); o.rotation.y += (Math.PI / 2 - o.rotation.y) * Math.min(1, dt * 6) } })
     if (!s.solved && s.hit.every(Boolean)) { s.solved = true; useGame.getState().addHappiness(10); useGame.getState().say(`${name()} resolveu o quebra-cabeça de petiscos! +10 felicidade 🧩`); emit('heart', AREA.x - .65, 1, AREA.z - 1.9, 18, 1.6) }
   })
   return <group position={[AREA.x, 0, AREA.z]}><P k="box" a={[2.05, .12, 1.9]} c="#5a9d9b" p={[-.68, .08, -1.92]} /><P k="box" a={[1.8, .04, 1.65]} c="#fff1dc" p={[-.68, .16, -1.92]} cast={false} />{pieces.map(([x, z], i) => <group key={i} ref={(o) => { refs.current[i] = o }} position={[x, .2, z]}><P k="cyl" a={[.23, .23, .11, 6]} c={colors[i]} /></group>)}</group>

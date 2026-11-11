@@ -14,6 +14,8 @@ import { PORTAL_DOOR, travel } from './portal'
 import { game } from './game'
 import { useGame } from './store'
 import { sfx, meow } from './audio'
+import { adjustCamera, cameraControl, cameraOffset } from './cameraControl'
+import { useQuality } from './quality'
 
 export const isTouch = typeof window !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)
 
@@ -45,6 +47,7 @@ function Sky() {
 }
 
 function Sun() {
+  const pretty = useQuality(s => s.mode === 'pretty')
   const light = useRef<THREE.DirectionalLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame(() => {
@@ -62,7 +65,7 @@ function Sun() {
         target={target}
         color="#ffe8c7"
         intensity={2.15}
-        castShadow
+        castShadow={pretty}
         shadow-mapSize={isTouch ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-24}
         shadow-camera-right={24}
@@ -81,9 +84,26 @@ function Sun() {
 const _look = new THREE.Vector3(0, 1, 0)
 const _des = new THREE.Vector3()
 
+function GraphicFinish() {
+  const gl = useThree(s => s.gl)
+  const pretty = useQuality(s => s.mode === 'pretty')
+  useEffect(() => {
+    gl.toneMapping = pretty ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping
+    gl.toneMappingExposure = pretty ? 1.08 : 1
+  }, [gl, pretty])
+  return null
+}
+
 function CameraRig() {
-  const { camera, size } = useThree()
+  const { camera, size, gl } = useThree()
+  useEffect(() => {
+    // Only the canvas owns wheel zoom. HUD/joystick gestures never bubble here.
+    const wheel = (e: WheelEvent) => { if (useGame.getState().screen !== 'play') return; e.preventDefault(); adjustCamera(0, 0, Math.sign(e.deltaY)) }
+    gl.domElement.addEventListener('wheel', wheel, { passive: false })
+    return () => gl.domElement.removeEventListener('wheel', wheel)
+  }, [gl])
   const fovRef = useRef(48)
+  const orbit = useRef({ ...cameraControl })
   useEffect(() => {
     camera.position.set(0, 14, 34)
   }, [camera])
@@ -92,21 +112,22 @@ function CameraRig() {
     const screen = useGame.getState().screen
     const cam = camera as THREE.PerspectiveCamera
     const portrait = size.width / size.height < 0.9
-    const k = portrait ? 1.5 : 1
     let lookT: THREE.Vector3
     const magic = useGame.getState().world === 'magic'
-    if (magic && screen !== 'start') {
-      const sp = Math.min(1, Math.hypot(game.vel.x, game.vel.y, game.vel.z) / 11)
-      _des.set(game.pos.x - game.vel.x * 0.12, game.pos.y + (6.4 + sp * 0.8) * k, game.pos.z + (11.5 + sp * 2.5) * k - game.vel.z * 0.1)
-      lookT = new THREE.Vector3(game.pos.x, game.pos.y + 0.9, game.pos.z - 1)
-    } else if (screen === 'start') {
+    if (screen === 'start') {
       const a = clock.elapsedTime * 0.1 + 0.3
       _des.set(Math.sin(a) * 17, 8.5, 6 + Math.cos(a) * 17)
       lookT = new THREE.Vector3(0, 1.5, 4)
     } else {
-      const shake = game.crazyT > 0 ? Math.sin(clock.elapsedTime * 40) * 0.04 : 0
-      _des.set(game.pos.x + shake, 9.5 * k, game.pos.z + 11.5 * k)
-      lookT = new THREE.Vector3(game.pos.x, 0.9 + game.pos.y * 0.5, game.pos.z - 0.5)
+      // Interpolate spherical angles, not XYZ: a half-turn cannot cut through the cat.
+      const o = orbit.current, k = 1 - Math.exp(-7 * dt)
+      const delta = Math.atan2(Math.sin(cameraControl.yaw - o.yaw), Math.cos(cameraControl.yaw - o.yaw))
+      o.yaw += delta * k
+      o.elevation += (cameraControl.elevation - o.elevation) * k
+      o.distance += (cameraControl.distance - o.distance) * k
+      const offset = cameraOffset(portrait, o)
+      lookT = new THREE.Vector3(game.pos.x, game.pos.y + .9, game.pos.z)
+      _des.set(lookT.x + offset.x, lookT.y + offset.y, lookT.z + offset.z)
     }
     const f = 1 - Math.exp(-(screen === 'start' ? 2 : magic ? 4 : 5) * dt)
     if (game.camSnap) {
@@ -114,9 +135,14 @@ function CameraRig() {
       camera.position.copy(_des)
       _look.copy(lookT)
     }
-    camera.position.lerp(_des, f)
+    if (screen === 'start') camera.position.lerp(_des, f)
+    else camera.position.copy(_des)
     _look.lerp(lookT, 1 - Math.exp(-8 * dt))
+    // Exact player anchor while playing keeps fast flight/turns centered.
+    if (screen !== 'start') _look.copy(lookT)
+    if (!magic) camera.position.y = Math.max(2.2, camera.position.y)
     camera.lookAt(_look)
+    if (screen !== 'start') cameraControl.actualYaw = Math.atan2(camera.position.x - game.pos.x, camera.position.z - game.pos.z)
     const targetFov = (game.crazyT > 0 ? 60 : 48) + Math.min(magic ? 9 : 5, game.speed * (magic ? 0.8 : 0.25))
     fovRef.current += (targetFov - fovRef.current) * (1 - Math.exp(-4 * dt))
     if (Math.abs(cam.fov - fovRef.current) > 0.01) {
@@ -174,13 +200,14 @@ function Celebration() {
 function SceneContents() {
   const world = useGame((s) => s.world)
   const normal = world === 'normal'
+  const pretty = useQuality(s => s.mode === 'pretty')
   return (
     <>
       {normal ? (
         <>
           <color key="bg-n" attach="background" args={['#bfe6ff']} />
           <fog key="fog-n" attach="fog" args={['#dff3ff', 70, 190]} />
-          <hemisphereLight args={['#fff8ec', '#acd599', 1.6]} />
+          <hemisphereLight args={pretty ? ['#fff4e5', '#a6b8ce', 1.6] : ['#fff8ec', '#acd599', 1.6]} />
           <Sun />
           <Sky />
         </>
@@ -190,6 +217,7 @@ function SceneContents() {
           <fog key="fog-m" attach="fog" args={['#2b1a66', 90, 320]} />
         </>
       )}
+      <GraphicFinish />
       <CameraRig />
       <group visible={normal}>
         <World />
@@ -210,11 +238,12 @@ function SceneContents() {
 }
 
 export default function Scene() {
+  const pretty = useQuality(s => s.mode === 'pretty')
   return (
     <Canvas
       flat
-      shadows={{ type: THREE.PCFShadowMap }}
-      dpr={[1, isTouch ? 1.6 : 2]}
+      shadows={pretty ? { type: THREE.PCFShadowMap } : false}
+      dpr={pretty ? [1, isTouch ? 1.6 : 2] : 1}
       camera={{ fov: 48, near: 0.5, far: 400, position: [0, 14, 34] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0, touchAction: 'none' }}

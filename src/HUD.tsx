@@ -8,6 +8,7 @@ import { startMusic } from './music'
 import { EmoteBar } from './EmoteBar'
 import { MissionsButton, MissionsPanel, MissionToast } from './MissionsPanel'
 import { resetGameState } from './game'
+import UsabilityPanel from './UsabilityPanel'
 
 function CatPreview({ id }: { id: CatId }) {
   return <div className={`cat-preview ${id}`} aria-hidden="true"><i className="cat-tail" /><i className="cat-body" /><i className="cat-head"><b /><b /></i><i className="cat-paws">🐾</i></div>
@@ -58,5 +59,5 @@ export function HUD() {
   const screen = useGame((s) => s.screen); const world = useGame((s) => s.world); const [hint, setHint] = useState(true)
   useEffect(() => { if (screen === 'play') { setHint(true); const t = setTimeout(() => setHint(false), 9000); return () => clearTimeout(t) } }, [screen, world])
   if (screen === 'start') return null
-  return <><Happiness /><MissionsPanel /><Toast /><MissionToast /><Oops /><Crazy /><Privacy /><StarsHud />{hint && screen === 'play' && !isTouch && world === 'magic' && <div className="hint">WASD / setas voam • Espaço sobe • Shift desce — ache as 7 estrelas-peixe! 🌈</div>}{hint && screen === 'play' && !isTouch && world === 'normal' && <div className="hint">WASD / setas • Shift corre • Espaço pula • 1–5 ações — encontre os produtos! 🐾</div>}{screen === 'play' && world === 'normal' && <EmoteBar />}{isTouch && screen === 'play' && <>{<Joystick />}{world === 'magic' ? <FlyButtons /> : <ActionButtons />}</>}<PortalFx /><Win /></>
+  return <><Happiness /><UsabilityPanel /><MissionsPanel /><Toast /><MissionToast /><Oops /><Crazy /><Privacy /><StarsHud />{hint && screen === 'play' && !isTouch && world === 'magic' && <div className="hint">WASD / setas voam • Espaço sobe • Shift desce — ache as 7 estrelas-peixe! 🌈</div>}{hint && screen === 'play' && !isTouch && world === 'normal' && <div className="hint">WASD / setas • Shift corre • Espaço pula • 1–5 ações — encontre os produtos! 🐾</div>}{screen === 'play' && world === 'normal' && <EmoteBar />}{isTouch && screen === 'play' && <>{<Joystick />}{world === 'magic' ? <FlyButtons /> : <ActionButtons />}</>}<PortalFx /><Win /></>
 }

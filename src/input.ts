@@ -1,3 +1,5 @@
+import { cameraControl, relativeMove } from './cameraControl'
+
 // Estado de entrada compartilhado (teclado + joystick virtual)
 export const input = {
   keys: new Set<string>(),
@@ -36,11 +38,13 @@ export function readMove() {
       if (l > 0.88) run = true
     }
   }
-  return { x, z, mag, run }
+  return { ...relativeMove(x, z, cameraControl.actualYaw), mag, run }
 }
 
 export function attachKeyboard(onEnter?: () => void) {
   const down = (e: KeyboardEvent) => {
+    // Keep native button activation and focused UI keys out of gameplay.
+    if (e.target instanceof HTMLElement && (e.target.closest('input, select, textarea') || (e.target.closest('button, summary') && (e.code === 'Space' || e.code === 'Enter')))) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.code === 'Space' && !e.repeat) input.jumpQueued = true
     if (e.code === 'Enter' && onEnter) onEnter()
