@@ -10,6 +10,8 @@ import { emit } from './Effects'
 import { sfx, meow } from './audio'
 import { completeMission, tryProduct } from './missions'
 
+const catName = () => ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[useGame.getState().selectedCat]
+
 // ------------------------------------------------------------ rótulos / textura
 function label(key: string, w: number, h: number, bg: string, fg: string, lines: string[], sizes: number[], accent?: string) {
   return canvasTex(key, w, h, (c) => {
@@ -295,14 +297,14 @@ function WandModel({ wiggle }: { wiggle: React.RefObject<THREE.Group | null> }) 
 }
 
 // ------------------------------------------------------------ comportamentos
-const MESSAGES: Record<string, string> = {
-  tiki: 'Gigi amou o sachê Tiki Cat! 😻 (+10)',
-  carnilove: 'Gigi devorou o sachê Carnilove! 🍖 (+10)',
-  wanpy: 'Wanpy Stew deixou a Gigi ronronando! 💕 (+10)',
-  creamy: 'Gigi lambeu o Creamy Wanpy até o fim! 😋 (+15)',
-  stix: 'Tiki Cat Stix: patinha na boca, coração cheio! 💛 (+15)',
-  yogurt: 'Iogurte funcional: barriguinha feliz! 🥛 (+10)',
-  churu: 'Churu Atum e Salmão! A Gigi lambeu até o último pedacinho 🐟😍 (+15)',
+const MESSAGES: Record<string, (name: string) => string> = {
+  tiki: (name) => `${name} amou o sachê Tiki Cat! 😻 (+10)`,
+  carnilove: (name) => `${name} devorou o sachê Carnilove! 🍖 (+10)`,
+  wanpy: (name) => `Wanpy Stew deixou ${name} ronronando! 💕 (+10)`,
+  creamy: (name) => `${name} lambeu o Creamy Wanpy até o fim! 😋 (+15)`,
+  stix: (name) => `Tiki Cat Stix: patinha de ${name} na boca, coração cheio! 💛 (+15)`,
+  yogurt: (name) => `Iogurte funcional: barriguinha feliz para ${name}! 🥛 (+10)`,
+  churu: (name) => `Churu Atum e Salmão! ${name} lambeu até o último pedacinho 🐟😍 (+15)`,
 }
 
 function collectFood(def: PickupDef) {
@@ -310,7 +312,7 @@ function collectFood(def: PickupDef) {
   const pts = def.kind === 'creamy' || def.kind === 'churu' ? 15 : 10
   gs.eat()
   gs.addHappiness(pts)
-  gs.say(MESSAGES[def.variant] ?? 'Gigi amou! 😻')
+  gs.say(MESSAGES[def.variant]?.(catName()) ?? `${catName()} amou! 😻`)
   game.hopT = 0.9
   emit('heart', game.pos.x, game.pos.y + 1.4, game.pos.z, def.kind === 'creamy' || def.kind === 'churu' ? 14 : 7, 1.3)
   emit('star', game.pos.x, game.pos.y + 1, game.pos.z, 5, 1.5)
@@ -324,7 +326,7 @@ function collectCatnip() {
   game.crazyT = 8
   gs.setCrazyLeft(8)
   gs.addHappiness(5)
-  gs.say('Catnip Yeowww ativado... Gigi entrou no modo turbo 🌿😵')
+  gs.say(`Catnip Yeowww ativado... ${catName()} entrou no modo turbo 🌿😵`)
   emit('leaf', game.pos.x, game.pos.y + 1, game.pos.z, 20, 2.5)
   emit('star', game.pos.x, game.pos.y + 1, game.pos.z, 14, 3)
   sfx.turbo()
@@ -374,7 +376,7 @@ function Wand({ def }: { def: PickupDef }) {
         s.mode = 'chase'
         s.t0 = g.time
         s.dirA = Math.atan2(dz, dx)
-        useGame.getState().say('A varinha fugiu! Corre, Gigi! 🏃💨 (segure Shift / empurre o joystick)')
+        useGame.getState().say(`A varinha fugiu! Corre, ${catName()}! 🏃💨 (segure Shift / empurre o joystick)`)
         sfx.pop()
       }
     } else if (playing) {
@@ -415,7 +417,7 @@ function Wand({ def }: { def: PickupDef }) {
         r.visible = false
         const gs = useGame.getState()
         gs.addHappiness(25)
-        gs.say('Gigi PEGOU a varinha! Que caçadora! 🎉😸 (+25)')
+        gs.say(`${catName()} PEGOU a varinha! Que caçador(a)! 🎉😸 (+25)`)
         game.hopT = 1
         emit('confetti', game.pos.x, game.pos.y + 1.2, game.pos.z, 60, 2.2)
         emit('heart', game.pos.x, game.pos.y + 1.5, game.pos.z, 10, 1.4)
@@ -516,7 +518,7 @@ function LitterBox() {
         g.hopT = 0.9
         gs.setPrivacy(false)
         gs.addHappiness(5)
-        gs.say('Gigi saiu do banheiro aliviada e elegante 😌✨ (+5)')
+        gs.say(`${catName()} saiu do banheiro aliviado(a) e elegante 😌✨ (+5)`)
         emit('heart', g.pos.x, 1.2, g.pos.z, 6, 1.2)
         emit('star', g.pos.x, 1, g.pos.z, 8, 2)
         meow(1.0)

@@ -3,6 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P, geo, mat, canvasTex, Decal, roundRect, COLORS } from './P'
 import { GlowPoints } from './MagicFx'
+import { game } from './game'
+import { useGame } from './store'
+import { completeMission } from './missions'
 import {
   ISLAND_R, PATHS, RING, trees, bushes, flowers, rocks, TOWER, BED, POND, LAMPS, makeRng,
 } from './layout'
@@ -393,6 +396,7 @@ function Pond() {
     <group position={[POND.x, 0, POND.z]}>
       <P k="cyl" a={[POND.r, POND.r, 0.1, 14]} c="#5cc8e0" p={[0, 0.05, 0]} cast={false} recv />
       <P k="cyl" a={[POND.r - 0.9, POND.r - 0.9, 0.11, 12]} c="#7fdaf0" p={[0, 0.055, 0]} cast={false} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.115, 0]}><circleGeometry args={[POND.r - 1.05, 14]} /><meshBasicMaterial color="#d9ffff" transparent opacity={.16} depthWrite={false} /></mesh>
       {stones.map((s, i) => (
         <P key={i} k="dode" a={[s.s, 0]} c={i % 2 ? '#c9c3b8' : '#b3ada1'} p={[s.x, s.s * 0.35, s.z]} s={[1, 0.7, 1]} />
       ))}
@@ -415,6 +419,67 @@ function Pond() {
       <P k="cyl" a={[0.07, 0.07, 0.35, 5]} c="#8a5a3a" p={[POND.r - 0.4, 1.2, 1.6]} />
     </group>
   )
+}
+
+
+function PondLife() {
+  const boatA = useRef<THREE.Group>(null)
+  const boatB = useRef<THREE.Group>(null)
+  const fish = useRef<(THREE.Group | null)[]>([])
+  const seen = useRef(false)
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    const boats = [
+      { ref: boatA.current, a: t * 0.34, r: 2.25, phase: 0.1 },
+      { ref: boatB.current, a: -t * 0.25 + 2.4, r: 1.45, phase: 1.7 },
+    ]
+    boats.forEach(({ ref, a, r, phase }) => {
+      if (!ref) return
+      ref.position.set(Math.cos(a) * r, 0.22 + Math.sin(t * 2.1 + phase) * 0.075, Math.sin(a) * r)
+      ref.rotation.set(Math.sin(t * 1.6 + phase) * 0.06, -a + Math.PI / 2, Math.cos(t * 1.9 + phase) * 0.08)
+    })
+    fish.current.forEach((f, i) => {
+      if (!f) return
+      const cycle = (t * (0.42 + i * .05) + i * .31) % 1
+      const a = i * 2.1
+      f.visible = cycle < .45
+      const arc = Math.sin(Math.min(1, cycle / .45) * Math.PI)
+      f.position.set(Math.cos(a) * (1.1 + i * .34), .13 + arc * (0.85 + i * .08), Math.sin(a) * (1.1 + i * .34))
+      f.rotation.z = arc * 0.8 - .35
+    })
+    const gs = useGame.getState()
+    if (!seen.current && gs.screen === 'play' && Math.hypot(game.pos.x - POND.x, game.pos.z - POND.z) < 7) {
+      seen.current = true
+      const name = ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[gs.selectedCat]
+      gs.say(`${name} adora ver os barquinhos navegando! ⛵`)
+      completeMission('boats')
+    }
+  })
+  const Boat = ({ teal, innerRef }: { teal: boolean; innerRef: React.RefObject<THREE.Group | null> }) => <group ref={innerRef}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, 0]}><circleGeometry args={[.85, 16]} /><meshBasicMaterial color="#113f55" transparent opacity={.18} depthWrite={false} /></mesh>
+    <P k="sphere" a={[.48, 7, 5]} c="#9a5e34" p={[0, .13, 0]} s={[1.15, .38, .55]} cast={false} />
+    <P k="box" a={[.05, .9, .05]} c="#f5dec1" p={[0, .7, 0]} cast={false} />
+    <P k="cone" a={[.42, .7, 4]} c={teal ? '#0e8e8e' : '#f47b20'} p={[.22, .65, 0]} r={[0, 0, Math.PI / 2]} cast={false} />
+    {[.45,.7,.95,1.2].map((scale, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, -.38 - i * .16]} scale={scale}><ringGeometry args={[.12, .17, 12]} /><meshBasicMaterial color={teal ? '#a9f0e7' : '#ffe2af'} transparent opacity={.28 - i*.035} depthWrite={false} /></mesh>)}
+  </group>
+  return <group position={[POND.x, 0, POND.z]}><Boat teal={false} innerRef={boatA} /><Boat teal innerRef={boatB} />{[0,1,2].map(i => <group key={i} ref={(g) => { fish.current[i] = g }}><P k="sphere" a={[.12, 5, 4]} c={i % 2 ? '#ffb347' : '#f47b20'} s={[1.4,.55,.6]} cast={false} /><P k="cone" a={[.09,.18,3]} c="#fff1d6" p={[-.17,0,0]} r={[0,0,Math.PI/2]} cast={false} /><mesh rotation={[-Math.PI/2,0,0]} position={[0,-.1,0]}><ringGeometry args={[.16,.3,10]} /><meshBasicMaterial color="#d9ffff" transparent opacity={.45} /></mesh></group>)}</group>
+}
+
+function EdgeGrassAndPetals() {
+  const grass = useMemo(() => {
+    const r = makeRng(809)
+    return Array.from({ length: 100 }, () => { const a = r() * Math.PI * 2, d = 26 + r() * 9; return [Math.cos(a) * d, Math.sin(a) * d, .35 + r() * .45, r()*6] as const })
+  }, [])
+  const petals = useRef<(THREE.Mesh | null)[]>([])
+  useFrame(({ clock }) => petals.current.forEach((p, i) => { if (!p) return; const t = clock.elapsedTime + i; p.position.y = 1.2 + Math.sin(t*.8)*.5; p.position.x += Math.sin(t*.3+i)*.002; p.rotation.set(t*.7, t*.5, Math.sin(t)*.4) }))
+  return <><group>{grass.map(([x,z,scale,rot],i) => <group key={i} position={[x,0,z]} rotation={[0,rot,0]}>{[0,1,2].map(j => <P key={j} k="cone" a={[.045, .5*scale, 3]} c={j === 1 ? '#55ae57' : '#76c85f'} p={[(j-1)*.12,.25*scale,0]} r={[0,0,(j-1)*.32]} cast={false} />)}</group>)}</group>{Array.from({length:18},(_,i)=><mesh key={i} ref={m=>{petals.current[i]=m}} position={[-18+(i%6)*6,1.2,10+Math.floor(i/6)*5]}><circleGeometry args={[.09,4]} /><meshBasicMaterial color={i%2?'#ffd2e3':'#fff0a4'} side={THREE.DoubleSide} transparent opacity={.78} /></mesh>)}</>
+}
+
+function PlayBall() {
+  const ref = useRef<THREE.Group>(null)
+  const v = useRef(new THREE.Vector2())
+  useFrame((_, dt) => { const o=ref.current; if(!o) return; const dx=o.position.x-game.pos.x,dz=o.position.z-game.pos.z,d=Math.hypot(dx,dz)||1; if(d<1.25 && !game.frozen){v.current.x+=(dx/d)*5*dt;v.current.y+=(dz/d)*5*dt} v.current.multiplyScalar(1-dt*1.7); o.position.x+=v.current.x*dt;o.position.z+=v.current.y*dt;o.rotation.z-=v.current.x*dt*3;o.rotation.x+=v.current.y*dt*3 })
+  return <group ref={ref} position={[12,.48,8]}><P k="sphere" a={[.48,8,6]} c="#ff9fc0" s={[1,1,.8]} /><P k="torus" a={[.33,.045,5,10]} c="#ffd23f" r={[Math.PI/2,0,0]} /></group>
 }
 
 function Lamps() {
@@ -483,6 +548,9 @@ export default function World() {
       <Tower />
       <CatBed />
       <Pond />
+      <PondLife />
+      <EdgeGrassAndPetals />
+      <PlayBall />
       <Lamps />
       <Clouds />
       <Butterflies />

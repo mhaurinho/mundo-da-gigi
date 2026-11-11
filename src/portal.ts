@@ -16,6 +16,7 @@ let seq = 1
 /** Viaja entre o mundo normal e o sonho mágico (transição ~1,5s). */
 export function travel(to: 'normal' | 'magic') {
   const gs = useGame.getState()
+  const name = ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[gs.selectedCat]
   if (gs.transition || gs.screen === 'start') return
   game.frozen = true
   game.vel.set(0, 0, 0)
@@ -47,7 +48,7 @@ export function travel(to: 'normal' | 'magic') {
     useGame.setState({ transition: null })
     if (to === 'magic') {
       completeMission('portal')
-      useGame.getState().say('Bem-vinda ao Sonho Mágico! Voe e encontre as 7 estrelas-peixe ⭐🐟')
+      useGame.getState().say(`${name}, bem-vindo(a) ao Sonho Mágico! Voe e encontre as 7 estrelas-peixe ⭐🐟`)
     } else {
       useGame.getState().say('De volta ao mundo da Boutique 🏠')
     }
@@ -66,17 +67,17 @@ export function collectStar(i: number) {
   emit('confetti', game.pos.x, game.pos.y + 1.2, game.pos.z, 30, 2, 0.7)
   game.hopT = 0.9
   if (stars.length >= 7) setTimeout(crownCeremony, 700)
-  else gs.say(`A Gigi caçou uma estrela-peixe! ✨ (${stars.length}/7)`)
+  else gs.say(`${({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[gs.selectedCat]} caçou uma estrela-peixe! ✨ (${stars.length}/7)`)
 }
 
 function crownCeremony() {
   const gs = useGame.getState()
-  try { localStorage.setItem('gigi-crown', '1') } catch { /* ignore */ }
   useGame.setState({ crown: true })
   sfx.fanfare()
   sfx.twinkle()
   meow(1.2)
-  gs.say('Gigi, rainha do Sonho Mágico! 👑 Camilla deve estar orgulhosa 🧡')
+  const name = ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[gs.selectedCat]
+  gs.say(`${name}, convidado de honra do Sonho Mágico da Gigi! 👑`)
   completeMission('queen')
   gs.addHappiness(20)
   let n = 0

@@ -31,7 +31,8 @@ export function tryProduct(variant: string) {
 
 function allDone() {
   setTimeout(() => {
-    useGame.getState().say('Todas as missões completas! A Gigi é uma lenda 🏆🧡')
+    const name = ({ valentina: 'Valentina', gigi: 'Gigi', dexter: 'Dexter' } as const)[useGame.getState().selectedCat]
+    useGame.getState().say(`Todas as missões completas! ${name} é uma lenda 🏆🧡`)
     meow(1.2)
     let n = 0
     const iv = setInterval(() => {

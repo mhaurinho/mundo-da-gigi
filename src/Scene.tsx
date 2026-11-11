@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import Gigi from './Gigi'
+import Cat from './Cat'
 import World from './World'
 import Products from './Products'
 import { ShopBuilding, Shelves } from './Shop'
 import { Effects, emit } from './Effects'
 import Billboards from './Billboards'
-import Airplane from './Airplane'
 import MagicWorld from './MagicWorld'
 import RainbowTrail from './RainbowTrail'
 import { PORTAL_DOOR, travel } from './portal'
@@ -136,7 +135,7 @@ function PortalWatcher() {
     t.current -= dt
     if (d < 4.2 && game.pos.z > 0.6 && t.current <= 0 && game.portalCd <= 0) {
       t.current = 12
-      gs.say('✨ Entrar no sonho? Encoste na abertura da casinha!')
+      gs.say(gs.selectedCat === 'gigi' ? '✨ Entrar no Sonho Mágico da Gigi? Encoste na abertura da casinha!' : '✨ Acompanhar Gigi no Sonho Mágico? Encoste na abertura da casinha!')
     }
     if (d < 1.35 && game.pos.z > 0.5 && game.portalCd <= 0 && game.pos.y < 1) travel('magic')
   })
@@ -196,12 +195,11 @@ function SceneContents() {
         <Shelves />
         <Products />
         <Billboards />
-        <Airplane />
       </group>
       {!normal && <MagicWorld />}
       <RainbowTrail />
       <PortalWatcher />
-      <Gigi />
+      <Cat />
       <Effects />
       <Celebration />
     </>
@@ -212,7 +210,7 @@ export default function Scene() {
   return (
     <Canvas
       flat
-      shadows={{ type: THREE.PCFShadowMap }}
+      shadows={{ type: THREE.PCFSoftShadowMap }}
       dpr={[1, isTouch ? 1.6 : 2]}
       camera={{ fov: 48, near: 0.5, far: 400, position: [0, 14, 34] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}

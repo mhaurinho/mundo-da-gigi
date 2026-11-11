@@ -11,10 +11,14 @@ import { sfx } from './audio'
 import { poseFor, stopEmote, updateEmote } from './emotes'
 import { MO, M_CENTER, M_BOUND } from './magicData'
 
-const BLACK = '#23232b'
-const WHITE = '#fdfbf6'
+export type CatId = 'valentina' | 'gigi' | 'dexter'
+
+export const CATS: Record<CatId, { name: string; profile: string; fur: string; light: string; dark: string; patch: string; eye: string }> = {
+  valentina: { name: 'Valentina', profile: 'A charmosa tricolor', fur: '#fdfbf6', light: '#fff7ed', dark: '#7a4a28', patch: '#e99038', eye: '#9be49e' },
+  gigi: { name: 'Gigi', profile: 'A dona do mundo mágico', fur: '#8c929c', light: '#efeee5', dark: '#303740', patch: '#58616b', eye: '#c7df5c' },
+  dexter: { name: 'Dexter', profile: 'O explorador Frajola', fur: '#23232b', light: '#fdfbf6', dark: '#111118', patch: '#23232b', eye: '#59d36b' },
+}
 const PINK = '#ff9db5'
-const GREEN = '#59d36b'
 
 const angleDiff = (a: number, b: number) => {
   let d = (b - a) % (Math.PI * 2)
@@ -25,14 +29,15 @@ const angleDiff = (a: number, b: number) => {
 
 const TAIL_SEGS = 6
 
-function Tail({ refs }: { refs: React.RefObject<(THREE.Group | null)[]> }) {
+function Tail({ refs, catId }: { refs: React.RefObject<(THREE.Group | null)[]>; catId: CatId }) {
+  const cat = CATS[catId]
   // cadeia aninhada de segmentos; cada um rotaciona para a cauda "chicotear"
   const build = (i: number): React.ReactNode => {
     if (i >= TAIL_SEGS) return null
     const last = i === TAIL_SEGS - 1
     return (
       <group ref={(g) => { refs.current[i] = g }} position={[0, i === 0 ? 0 : 0.27, 0]}>
-        <P k="cyl" a={[0.075 - i * 0.004, 0.085 - i * 0.004, 0.3, 6]} c={last || i === TAIL_SEGS - 2 ? WHITE : BLACK} p={[0, 0.13, 0]} />
+        <P k="cyl" a={[0.075 - i * 0.004, 0.085 - i * 0.004, 0.3, 6]} c={catId === 'dexter' ? (last || i === TAIL_SEGS - 2 ? cat.light : cat.fur) : (catId === 'gigi' ? (i % 2 ? cat.dark : cat.fur) : (i % 3 ? cat.patch : cat.dark))} p={[0, 0.13, 0]} />
         {build(i + 1)}
       </group>
     )
@@ -59,7 +64,10 @@ function Crown() {
   )
 }
 
-export default function Gigi() {
+export default function Cat({ catId }: { catId?: CatId }) {
+  const selected = useGame((s) => s.selectedCat)
+  catId ??= selected
+  const cat = CATS[catId]
   const crown = useGame((s) => s.crown)
   const blob = useRef<THREE.Mesh>(null)
   const root = useRef<THREE.Group>(null)
@@ -115,7 +123,7 @@ export default function Gigi() {
       if (g.crazyT <= 0) {
         g.crazyT = 0
         useGame.getState().setCrazyLeft(0)
-        useGame.getState().say('O efeito do Catnip passou... Gigi precisa de um cochilo 😴')
+        useGame.getState().say(`O efeito do Catnip passou... ${cat.name} precisa de um cochilo 😴`)
       } else {
         const left = Math.ceil(g.crazyT)
         if (left !== s.crazyShown) {
@@ -412,7 +420,7 @@ export default function Gigi() {
 
   const eye = (side: 1 | -1, ref: React.RefObject<THREE.Group | null>) => (
     <group position={[side * 0.19, 0.07, 0.33]} ref={ref}>
-      <P k="sphere" a={[0.095, 8, 6]} c={GREEN} e="#1e6b2a" s={[1, 1.15, 0.6]} cast={false} />
+      <P k="sphere" a={[0.095, 8, 6]} c={cat.eye} e="#1e6b2a" s={[1, 1.15, 0.6]} cast={false} />
       <P k="sphere" a={[0.05, 6, 5]} c="#111" s={[0.5, 1.3, 0.5]} p={[0, 0, 0.045]} cast={false} />
       <P k="sphere" a={[0.022, 4, 3]} c="#fff" e="#ffffff" p={[0.025, 0.04, 0.07]} cast={false} />
     </group>
@@ -420,9 +428,9 @@ export default function Gigi() {
 
   const leg = (ref: React.RefObject<THREE.Group | null>, x: number, z: number) => (
     <group ref={ref} position={[x, 0.62, z]}>
-      <P k="cyl" a={[0.1, 0.085, 0.5, 6]} c={BLACK} p={[0, -0.25, 0]} />
-      <P k="cyl" a={[0.105, 0.115, 0.22, 6]} c={WHITE} p={[0, -0.5, 0]} />
-      <P k="sphere" a={[0.125, 6, 5]} c={WHITE} p={[0, -0.6, 0.05]} s={[1, 0.6, 1.3]} />
+      <P k="cyl" a={[0.1, 0.085, 0.5, 6]} c={catId === 'dexter' ? cat.fur : (catId === 'gigi' ? cat.fur : cat.light)} p={[0, -0.25, 0]} />
+      <P k="cyl" a={[0.105, 0.115, 0.22, 6]} c={cat.light} p={[0, -0.5, 0]} />
+      <P k="sphere" a={[0.125, 6, 5]} c={cat.light} p={[0, -0.6, 0.05]} s={[1, 0.6, 1.3]} />
     </group>
   )
 
@@ -436,16 +444,23 @@ export default function Gigi() {
       <group ref={flip} position={[0, 0.7, 0]}>
         <group ref={inner} position={[0, -0.7, 0]}>
           {/* corpo */}
-          <P k="sphere" a={[1, 9, 7]} c={BLACK} p={[0, 0.78, 0]} s={[0.5, 0.46, 0.8]} />
-          <P k="sphere" a={[1, 8, 6]} c={WHITE} p={[0, 0.58, 0.08]} s={[0.4, 0.3, 0.62]} />
+          <P k="sphere" a={[1, 9, 7]} c={cat.fur} p={[0, 0.78, 0]} s={[0.5, 0.46, 0.8]} />
+          <P k="sphere" a={[1, 8, 6]} c={cat.light} p={[0, 0.58, 0.08]} s={[0.4, 0.3, 0.62]} />
           {/* peitinho branco */}
-          <P k="sphere" a={[0.36, 8, 6]} c={WHITE} p={[0, 0.82, 0.6]} s={[0.95, 1.15, 0.8]} />
+          <P k="sphere" a={[0.36, 8, 6]} c={cat.light} p={[0, 0.82, 0.6]} s={[0.95, 1.15, 0.8]} />
+          {catId === 'gigi' && [-0.42, 0, 0.42].map((x) => <P key={`stripe-${x}`} k="box" a={[0.1, 0.32, 0.83]} c={cat.dark} p={[x, 0.8, 0.02]} r={[0, 0.25, 0]} cast={false} />)}
+          {catId === 'valentina' && <>
+            <P k="sphere" a={[0.27, 6, 5]} c={cat.patch} p={[0.32, 0.9, 0.18]} s={[1.2, .65, 1]} cast={false} />
+            <P k="sphere" a={[0.23, 6, 5]} c={cat.dark} p={[-0.28, 0.64, -0.28]} s={[1.1, .55, 1]} cast={false} />
+          </>}
           {/* cabeça */}
           <group ref={head} position={[0, 1.12, 0.78]}>
-            <P k="sphere" a={[0.43, 9, 7]} c={BLACK} s={[1.12, 0.95, 1]} />
+            <P k="sphere" a={[0.43, 9, 7]} c={cat.fur} s={[1.12, 0.95, 1]} />
+            {catId === 'gigi' && [-0.18, 0.18].map((x) => <P key={`face-stripe-${x}`} k="box" a={[0.055, 0.3, 0.025]} c={cat.dark} p={[x, 0.12, 0.405]} r={[0, 0, x * -1.8]} cast={false} />)}
+            {catId === 'valentina' && <><P k="sphere" a={[0.2, 6, 5]} c={cat.patch} p={[0.18, 0.15, 0.36]} s={[1, .8, .35]} cast={false} /><P k="sphere" a={[0.14, 6, 5]} c={cat.dark} p={[-0.25, 0.2, 0.33]} s={[1, .8, .35]} cast={false} /></>}
             {/* bochechas e focinho brancos */}
-            <P k="sphere" a={[0.2, 7, 5]} c={WHITE} p={[0, -0.1, 0.34]} s={[1.25, 0.85, 0.85]} />
-            <P k="sphere" a={[0.13, 6, 5]} c={WHITE} p={[0, -0.2, 0.3]} s={[1.5, 0.8, 1]} />
+            <P k="sphere" a={[0.2, 7, 5]} c={cat.light} p={[0, -0.1, 0.34]} s={[1.25, 0.85, 0.85]} />
+            <P k="sphere" a={[0.13, 6, 5]} c={cat.light} p={[0, -0.2, 0.3]} s={[1.5, 0.8, 1]} />
             <P k="sphere" a={[0.045, 5, 4]} c={PINK} p={[0, -0.02, 0.5]} s={[1.3, 0.9, 0.9]} cast={false} />
             {/* boca */}
             <P k="box" a={[0.012, 0.07, 0.01]} c="#555" p={[0, -0.1, 0.5]} cast={false} />
@@ -458,11 +473,11 @@ export default function Gigi() {
             {eye(-1, eyeR)}
             {/* orelhas */}
             <group ref={earL} position={[0.27, 0.34, 0.0]}>
-              <P k="cone" a={[0.17, 0.36, 3]} c={BLACK} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
+              <P k="cone" a={[0.17, 0.36, 3]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
               <P k="cone" a={[0.1, 0.24, 3]} c={PINK} p={[0, 0.12, 0.03]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
             </group>
             <group ref={earR} position={[-0.27, 0.34, 0.0]}>
-              <P k="cone" a={[0.17, 0.36, 3]} c={BLACK} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
+              <P k="cone" a={[0.17, 0.36, 3]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
               <P k="cone" a={[0.1, 0.24, 3]} c={PINK} p={[0, 0.12, 0.03]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
             </group>
             {/* bigodes */}
@@ -480,7 +495,7 @@ export default function Gigi() {
           {/* cauda */}
           <group position={[0, 0.8, -0.72]}>
             <group ref={tailBase} rotation={[0.4, 0, 0]}>
-              <Tail refs={tail} />
+              <Tail refs={tail} catId={catId} />
             </group>
           </group>
         </group>

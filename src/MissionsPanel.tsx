@@ -1,4 +1,5 @@
 import { useGame, MISSIONS } from './store'
+import { CATS } from './Cat'
 
 export function MissionsButton() {
   const open = useGame((s) => s.missionsOpen)
@@ -20,10 +21,11 @@ export function MissionsPanel() {
   const set = useGame((s) => s.setMissionsOpen)
   if (!open) return null
   const n = MISSIONS.filter((m) => done[m.id]).length
+  const name = CATS[useGame.getState().selectedCat].name
   return (
     <div className="panel missions">
       <div className="m-head">
-        <b>🏆 Missões da Gigi</b>
+        <b>🏆 Missões de {name}</b>
         <button onClick={() => set(false)} aria-label="fechar">✕</button>
       </div>
       <div className="m-prog"><div style={{ width: `${(n / MISSIONS.length) * 100}%` }} /></div>
