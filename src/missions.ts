@@ -17,6 +17,7 @@ export function completeMission(id: string) {
   emit('star', game.pos.x, game.pos.y + 1.4, game.pos.z, 12, 2.2)
   emit('confetti', game.pos.x, game.pos.y + 1.4, game.pos.z, 26, 1.6)
   gs.addHappiness(5)
+  gs.addPaws(15, `Missão: ${def.label}`)
   if (TOY_MISSION_IDS.every((toyId) => done[toyId])) toysDone()
   if (MISSIONS.every((m) => done[m.id])) allDone()
 }

@@ -10,6 +10,7 @@ import Billboards from './Billboards'
 import MagicWorld from './MagicWorld'
 import RainbowTrail from './RainbowTrail'
 import Toys from './Toys'
+import WorldEnhancements from './WorldEnhancements'
 import { PORTAL_DOOR, travel } from './portal'
 import { game } from './game'
 import { useGame } from './store'
@@ -19,7 +20,14 @@ import { useQuality } from './quality'
 
 export const isTouch = typeof window !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)
 
+const SKY_THEMES = {
+  day: { top: '#58b8ff', mid: '#a8dcff', bot: '#e9f7ff', bg: '#bfe6ff', fog: '#dff3ff', sunColor: '#ffe8c7', sunInt: 2.15, hemiTop: '#fff4e5', hemiBot: '#a6b8ce', hemiInt: 1.6 },
+  sunset: { top: '#2b194d', mid: '#e86832', bot: '#ffd18c', bg: '#f29559', fog: '#f5b282', sunColor: '#ff9d52', sunInt: 2.0, hemiTop: '#ffd1a3', hemiBot: '#57436e', hemiInt: 1.35 },
+  night: { top: '#04081b', mid: '#0f1c3f', bot: '#1d2f5c', bg: '#081028', fog: '#101d3f', sunColor: '#9cc4ff', sunInt: 1.05, hemiTop: '#6c8cd5', hemiBot: '#1c2640', hemiInt: 0.9 },
+} as const
+
 function Sky() {
+  const timeOfDay = useGame((s) => s.timeOfDay)
   const ref = useRef<THREE.Mesh>(null)
   const mat = useMemo(
     () =>
@@ -38,6 +46,12 @@ function Sky() {
       }),
     [],
   )
+  useEffect(() => {
+    const th = SKY_THEMES[timeOfDay]
+    mat.uniforms.top.value.set(th.top)
+    mat.uniforms.mid.value.set(th.mid)
+    mat.uniforms.bot.value.set(th.bot)
+  }, [mat, timeOfDay])
   useFrame(({ camera }) => ref.current?.position.copy(camera.position))
   return (
     <mesh ref={ref} material={mat} renderOrder={-10} frustumCulled={false}>
@@ -48,12 +62,15 @@ function Sky() {
 
 function Sun() {
   const pretty = useQuality(s => s.mode === 'pretty')
+  const timeOfDay = useGame((s) => s.timeOfDay)
+  const th = SKY_THEMES[timeOfDay]
   const light = useRef<THREE.DirectionalLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame(() => {
     const l = light.current
     if (!l) return
-    l.position.set(game.pos.x + 16, 26, game.pos.z + 12)
+    const sunY = timeOfDay === 'sunset' ? 14 : 26
+    l.position.set(game.pos.x + 16, sunY, game.pos.z + 12)
     target.position.set(game.pos.x, 0, game.pos.z)
     target.updateMatrixWorld()
   })
@@ -63,8 +80,8 @@ function Sun() {
       <directionalLight
         ref={light}
         target={target}
-        color="#ffe8c7"
-        intensity={2.15}
+        color={th.sunColor}
+        intensity={th.sunInt}
         castShadow={pretty}
         shadow-mapSize={isTouch ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-24}
@@ -199,15 +216,17 @@ function Celebration() {
 
 function SceneContents() {
   const world = useGame((s) => s.world)
+  const timeOfDay = useGame((s) => s.timeOfDay)
+  const th = SKY_THEMES[timeOfDay]
   const normal = world === 'normal'
   const pretty = useQuality(s => s.mode === 'pretty')
   return (
     <>
       {normal ? (
         <>
-          <color key="bg-n" attach="background" args={['#bfe6ff']} />
-          <fog key="fog-n" attach="fog" args={['#dff3ff', 70, 190]} />
-          <hemisphereLight args={pretty ? ['#fff4e5', '#a6b8ce', 1.6] : ['#fff8ec', '#acd599', 1.6]} />
+          <color key={`bg-${timeOfDay}`} attach="background" args={[th.bg]} />
+          <fog key={`fog-${timeOfDay}`} attach="fog" args={[th.fog, 70, 190]} />
+          <hemisphereLight args={[pretty ? th.hemiTop : '#fff8ec', pretty ? th.hemiBot : '#acd599', th.hemiInt]} />
           <Sun />
           <Sky />
         </>
@@ -226,6 +245,7 @@ function SceneContents() {
         <Products />
         <Billboards />
         <Toys />
+        <WorldEnhancements />
       </group>
       {!normal && <MagicWorld />}
       <RainbowTrail />
@@ -245,7 +265,7 @@ export default function Scene() {
       shadows={pretty ? { type: THREE.PCFShadowMap } : false}
       dpr={pretty ? [1, isTouch ? 1.6 : 2] : 1}
       camera={{ fov: 48, near: 0.5, far: 400, position: [0, 14, 34] }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       style={{ position: 'absolute', inset: 0, touchAction: 'none' }}
     >
       <SceneContents />

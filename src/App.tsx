@@ -5,8 +5,10 @@ import { attachKeyboard } from './input'
 import { useGame } from './store'
 import { initAudio, meow } from './audio'
 import { EMOTES, toggleEmote } from './emotes'
+import { attachCentralBridge } from './bridge'
 
 export default function App() {
+  useEffect(() => attachCentralBridge(), [])
   useEffect(() => {
     return attachKeyboard(() => {
       if (useGame.getState().screen === 'start') {

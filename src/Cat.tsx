@@ -64,11 +64,47 @@ function Crown() {
   )
 }
 
+function Shades() {
+  return (
+    <group position={[0, 0.08, 0.4]}>
+      <P k="box" a={[0.2, 0.14, 0.05]} c="#10141c" e="#0a2530" p={[0.18, 0, 0]} cast={false} />
+      <P k="box" a={[0.2, 0.14, 0.05]} c="#10141c" e="#0a2530" p={[-0.18, 0, 0]} cast={false} />
+      <P k="box" a={[0.18, 0.035, 0.04]} c="#17b9cc" e="#0e8e8e" p={[0, 0.03, 0]} cast={false} />
+      <P k="box" a={[0.04, 0.035, 0.34]} c="#17b9cc" p={[0.29, 0.03, -0.15]} cast={false} />
+      <P k="box" a={[0.04, 0.035, 0.34]} c="#17b9cc" p={[-0.29, 0.03, -0.15]} cast={false} />
+    </group>
+  )
+}
+
+function BowTie() {
+  return (
+    <group position={[0, 0.88, 0.88]} rotation={[0.15, 0, 0]}>
+      <P k="cone" a={[0.13, 0.22, 4]} c="#f47b20" e="#7a3200" p={[0.12, 0, 0]} r={[0, 0, Math.PI / 2]} cast={false} />
+      <P k="cone" a={[0.13, 0.22, 4]} c="#f47b20" e="#7a3200" p={[-0.12, 0, 0]} r={[0, 0, -Math.PI / 2]} cast={false} />
+      <P k="sphere" a={[0.06, 6, 5]} c="#ffcf33" e="#8a5a00" p={[0, 0, 0.02]} cast={false} />
+    </group>
+  )
+}
+
+function QuantumCollar() {
+  return (
+    <group position={[0, 0.94, 0.65]} rotation={[0.55, 0, 0]}>
+      <mesh>
+        <torusGeometry args={[0.29, 0.042, 8, 20]} />
+        <meshStandardMaterial color="#e03131" emissive="#550a0a" roughness={0.35} />
+      </mesh>
+      <P k="sphere" a={[0.075, 7, 6]} c="#ffcf33" e="#8a5a00" p={[0, -0.3, 0.05]} cast={false} />
+      <P k="sphere" a={[0.045, 6, 5]} c="#22d3ee" e="#0899aa" p={[0, -0.32, 0.11]} cast={false} />
+    </group>
+  )
+}
+
 export default function Cat({ catId }: { catId?: CatId }) {
   const selected = useGame((s) => s.selectedCat)
   catId ??= selected
   const cat = CATS[catId]
   const crown = useGame((s) => s.crown)
+  const accessories = useGame((s) => s.accessories)
   const blob = useRef<THREE.Mesh>(null)
   const root = useRef<THREE.Group>(null)
   const flip = useRef<THREE.Group>(null)
@@ -456,6 +492,8 @@ export default function Cat({ catId }: { catId?: CatId }) {
           <P k="sphere" a={[1, 8, 6]} c={cat.light} p={[0, 0.58, 0.08]} s={[0.4, 0.3, 0.62]} />
           {/* peitinho branco */}
           <P k="sphere" a={[0.36, 8, 6]} c={cat.light} p={[0, 0.82, 0.6]} s={[0.95, 1.15, 0.8]} />
+          {accessories.includes('collar') && <QuantumCollar />}
+          {accessories.includes('bowtie') && <BowTie />}
           {catId === 'gigi' && [-0.42, 0, 0.42].map((x) => <P key={`stripe-${x}`} k="box" a={[0.1, 0.32, 0.83]} c={cat.dark} p={[x, 0.8, 0.02]} r={[0, 0.25, 0]} cast={false} />)}
           {catId === 'valentina' && <>
             <P k="sphere" a={[0.27, 6, 5]} c={cat.patch} p={[0.32, 0.9, 0.18]} s={[1.2, .65, 1]} cast={false} />
@@ -476,7 +514,8 @@ export default function Cat({ catId }: { catId?: CatId }) {
               <sphereGeometry args={[0.11, 8, 6]} />
               <meshBasicMaterial color="#6b1f33" />
             </mesh>
-            {crown ? <Crown /> : null}
+            {crown || accessories.includes('crown') ? <Crown /> : null}
+            {accessories.includes('shades') ? <Shades /> : null}
             {eye(1, eyeL)}
             {eye(-1, eyeR)}
             {/* orelhas */}
