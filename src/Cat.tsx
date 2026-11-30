@@ -463,18 +463,19 @@ export default function Cat({ catId }: { catId?: CatId }) {
   })
 
   const eye = (side: 1 | -1, ref: React.RefObject<THREE.Group | null>) => (
-    <group position={[side * 0.19, 0.07, 0.33]} ref={ref}>
-      <P k="sphere" a={[0.095, 8, 6]} c={cat.eye} e="#1e6b2a" s={[1, 1.15, 0.6]} cast={false} />
-      <P k="sphere" a={[0.05, 6, 5]} c="#111" s={[0.5, 1.3, 0.5]} p={[0, 0, 0.045]} cast={false} />
-      <P k="sphere" a={[0.022, 4, 3]} c="#fff" e="#ffffff" p={[0.025, 0.04, 0.07]} cast={false} />
+    <group position={[side * 0.185, 0.075, 0.345]} ref={ref}>
+      <P k="sphere" a={[0.105, 12, 10]} c={cat.eye} e="#1e6b2a" s={[1, 1.14, 0.58]} cast={false} />
+      <P k="sphere" a={[0.056, 10, 8]} c="#111" s={[0.55, 1.28, 0.52]} p={[0, 0, 0.046]} cast={false} />
+      <P k="sphere" a={[0.025, 6, 5]} c="#fff" e="#ffffff" p={[0.028, 0.042, 0.072]} cast={false} />
+      <P k="sphere" a={[0.012, 5, 4]} c="#fff" e="#ffffff" p={[-0.022, -0.028, 0.068]} cast={false} />
     </group>
   )
 
   const leg = (ref: React.RefObject<THREE.Group | null>, x: number, z: number) => (
     <group ref={ref} position={[x, 0.62, z]}>
-      <P k="cyl" a={[0.1, 0.085, 0.5, 6]} c={catId === 'dexter' ? cat.fur : (catId === 'gigi' ? cat.fur : cat.light)} p={[0, -0.25, 0]} />
-      <P k="cyl" a={[0.105, 0.115, 0.22, 6]} c={cat.light} p={[0, -0.5, 0]} />
-      <P k="sphere" a={[0.125, 6, 5]} c={cat.light} p={[0, -0.6, 0.05]} s={[1, 0.6, 1.3]} />
+      <P k="cyl" a={[0.105, 0.09, 0.5, 10]} c={catId === 'dexter' ? cat.fur : (catId === 'gigi' ? cat.fur : cat.light)} p={[0, -0.25, 0]} />
+      <P k="cyl" a={[0.108, 0.116, 0.22, 10]} c={cat.light} p={[0, -0.5, 0]} />
+      <P k="sphere" a={[0.128, 10, 8]} c={cat.light} p={[0, -0.6, 0.05]} s={[1, 0.62, 1.3]} />
     </group>
   )
 
@@ -482,50 +483,76 @@ export default function Cat({ catId }: { catId?: CatId }) {
     <group ref={root}>
       {/* sombra "blob" extra, barata */}
       <mesh ref={blob} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <circleGeometry args={[0.85, 12]} />
+        <circleGeometry args={[0.85, 16]} />
         <meshBasicMaterial color="#000" transparent opacity={0.16} depthWrite={false} />
       </mesh>
       <group ref={flip} position={[0, 0.7, 0]}>
         <group ref={inner} position={[0, -0.7, 0]}>
-          {/* corpo */}
-          <P k="sphere" a={[1, 9, 7]} c={cat.fur} p={[0, 0.78, 0]} s={[0.5, 0.46, 0.8]} />
-          <P k="sphere" a={[1, 8, 6]} c={cat.light} p={[0, 0.58, 0.08]} s={[0.4, 0.3, 0.62]} />
+          {/* corpo mais arredondado e fofo */}
+          <P k="sphere" a={[1, 16, 12]} c={cat.fur} p={[0, 0.78, 0]} s={[0.5, 0.46, 0.8]} />
+          <P k="sphere" a={[1, 12, 10]} c={cat.light} p={[0, 0.58, 0.08]} s={[0.4, 0.3, 0.62]} />
           {/* peitinho branco */}
-          <P k="sphere" a={[0.36, 8, 6]} c={cat.light} p={[0, 0.82, 0.6]} s={[0.95, 1.15, 0.8]} />
+          <P k="sphere" a={[0.36, 12, 10]} c={cat.light} p={[0, 0.82, 0.6]} s={[0.95, 1.15, 0.8]} />
           {accessories.includes('collar') && <QuantumCollar />}
           {accessories.includes('bowtie') && <BowTie />}
-          {catId === 'gigi' && [-0.42, 0, 0.42].map((x) => <P key={`stripe-${x}`} k="box" a={[0.1, 0.32, 0.83]} c={cat.dark} p={[x, 0.8, 0.02]} r={[0, 0.25, 0]} cast={false} />)}
+          {/* Listras rajadas suaves da Gigi acompanhando a curvatura do corpo (sem blocos saltados!) */}
+          {catId === 'gigi' && [-0.32, 0.0, 0.28].map((z, idx) => {
+            const factor = Math.sqrt(Math.max(0.2, 1 - (z / 0.8) ** 2))
+            return (
+              <P
+                key={`stripe-${idx}`}
+                k="sphere"
+                a={[1, 14, 10]}
+                c={cat.dark}
+                p={[0, 0.83, z]}
+                s={[0.506 * factor, 0.425 * factor, 0.088]}
+                cast={false}
+              />
+            )
+          })}
           {catId === 'valentina' && <>
-            <P k="sphere" a={[0.27, 6, 5]} c={cat.patch} p={[0.32, 0.9, 0.18]} s={[1.2, .65, 1]} cast={false} />
-            <P k="sphere" a={[0.23, 6, 5]} c={cat.dark} p={[-0.28, 0.64, -0.28]} s={[1.1, .55, 1]} cast={false} />
+            <P k="sphere" a={[0.27, 10, 8]} c={cat.patch} p={[0.3, 0.9, 0.16]} s={[1.15, .65, 1]} cast={false} />
+            <P k="sphere" a={[0.23, 10, 8]} c={cat.dark} p={[-0.26, 0.66, -0.26]} s={[1.05, .55, 1]} cast={false} />
           </>}
           {/* cabeça */}
           <group ref={head} position={[0, 1.12, 0.78]}>
-            <P k="sphere" a={[0.43, 9, 7]} c={cat.fur} s={[1.12, 0.95, 1]} />
-            {catId === 'gigi' && [-0.18, 0.18].map((x) => <P key={`face-stripe-${x}`} k="box" a={[0.055, 0.3, 0.025]} c={cat.dark} p={[x, 0.12, 0.405]} r={[0, 0, x * -1.8]} cast={false} />)}
-            {catId === 'valentina' && <><P k="sphere" a={[0.2, 6, 5]} c={cat.patch} p={[0.18, 0.15, 0.36]} s={[1, .8, .35]} cast={false} /><P k="sphere" a={[0.14, 6, 5]} c={cat.dark} p={[-0.25, 0.2, 0.33]} s={[1, .8, .35]} cast={false} /></>}
+            <P k="sphere" a={[0.43, 16, 12]} c={cat.fur} s={[1.12, 0.95, 1]} />
+            {/* Marquinhas rajadas "M" suaves na testa da Gigi (rentes à cabeça) */}
+            {catId === 'gigi' && [-0.095, 0, 0.095].map((x, idx) => (
+              <P
+                key={`face-stripe-${idx}`}
+                k="sphere"
+                a={[1, 8, 6]}
+                c={cat.dark}
+                p={[x, 0.255, 0.285 - Math.abs(x) * 0.22]}
+                r={[0.52, 0, x * -1.6]}
+                s={[0.026, 0.095, 0.028]}
+                cast={false}
+              />
+            ))}
+            {catId === 'valentina' && <><P k="sphere" a={[0.2, 10, 8]} c={cat.patch} p={[0.18, 0.15, 0.34]} s={[1, .8, .35]} cast={false} /><P k="sphere" a={[0.14, 10, 8]} c={cat.dark} p={[-0.24, 0.2, 0.31]} s={[1, .8, .35]} cast={false} /></>}
             {/* bochechas e focinho brancos */}
-            <P k="sphere" a={[0.2, 7, 5]} c={cat.light} p={[0, -0.1, 0.34]} s={[1.25, 0.85, 0.85]} />
-            <P k="sphere" a={[0.13, 6, 5]} c={cat.light} p={[0, -0.2, 0.3]} s={[1.5, 0.8, 1]} />
-            <P k="sphere" a={[0.045, 5, 4]} c={PINK} p={[0, -0.02, 0.5]} s={[1.3, 0.9, 0.9]} cast={false} />
+            <P k="sphere" a={[0.2, 12, 8]} c={cat.light} p={[0, -0.1, 0.34]} s={[1.25, 0.85, 0.85]} />
+            <P k="sphere" a={[0.13, 10, 8]} c={cat.light} p={[0, -0.2, 0.3]} s={[1.5, 0.8, 1]} />
+            <P k="sphere" a={[0.048, 8, 6]} c={PINK} p={[0, -0.02, 0.5]} s={[1.3, 0.9, 0.9]} cast={false} />
             {/* boca */}
             <P k="box" a={[0.012, 0.07, 0.01]} c="#555" p={[0, -0.1, 0.5]} cast={false} />
             <mesh ref={mouth} position={[0, -0.2, 0.46]} scale={0.001}>
-              <sphereGeometry args={[0.11, 8, 6]} />
+              <sphereGeometry args={[0.11, 10, 8]} />
               <meshBasicMaterial color="#6b1f33" />
             </mesh>
             {crown || accessories.includes('crown') ? <Crown /> : null}
             {accessories.includes('shades') ? <Shades /> : null}
             {eye(1, eyeL)}
             {eye(-1, eyeR)}
-            {/* orelhas */}
+            {/* orelhas suaves */}
             <group ref={earL} position={[0.27, 0.34, 0.0]}>
-              <P k="cone" a={[0.17, 0.36, 3]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
-              <P k="cone" a={[0.1, 0.24, 3]} c={PINK} p={[0, 0.12, 0.03]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
+              <P k="cone" a={[0.175, 0.36, 6]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.78]} />
+              <P k="cone" a={[0.105, 0.24, 6]} c={PINK} p={[0, 0.12, 0.04]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
             </group>
             <group ref={earR} position={[-0.27, 0.34, 0.0]}>
-              <P k="cone" a={[0.17, 0.36, 3]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.8]} />
-              <P k="cone" a={[0.1, 0.24, 3]} c={PINK} p={[0, 0.12, 0.03]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
+              <P k="cone" a={[0.175, 0.36, 6]} c={cat.fur} p={[0, 0.15, 0]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.78]} />
+              <P k="cone" a={[0.105, 0.24, 6]} c={PINK} p={[0, 0.12, 0.04]} r={[0, Math.PI / 2, 0]} s={[1, 1, 0.5]} cast={false} />
             </group>
             {/* bigodes */}
             {[-1, 1].map((sd) =>

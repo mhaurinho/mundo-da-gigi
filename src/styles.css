@@ -25,12 +25,12 @@ canvas { display: block; }
   animation: fadeIn 0.8s ease both;
 }
 .start-card {
-  width: min(480px, 100%); text-align: center; padding: 28px 26px 22px; border-radius: 28px;
+  width: min(480px, 100%); text-align: center; padding: 24px 22px 20px; border-radius: 28px;
   background: linear-gradient(160deg, rgba(30, 35, 44, 0.94), rgba(16, 19, 24, 0.94));
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(244, 123, 32, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   animation: popIn 0.7s cubic-bezier(.2, 1.4, .4, 1) both;
-  max-height: 100%; overflow: auto;
+  max-height: 94vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(244, 123, 32, 0.5) transparent;
 }
 .paws { font-size: 44px; animation: bob 2.4s ease-in-out infinite; }
 .start h1 { margin: 6px 0 4px; font-size: clamp(34px, 8vw, 50px); font-weight: 900; letter-spacing: -0.5px; line-height: 1.05; }
@@ -83,6 +83,7 @@ kbd { display: inline-block; min-width: 26px; padding: 2px 7px; margin-right: 4p
 .crazy-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: radial-gradient(ellipse at center, transparent 45%, rgba(80, 255, 120, 0.4) 100%); animation: crazyPulse 0.6s ease-in-out infinite alternate; mix-blend-mode: screen; }
 .crazy-badge { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 12; padding: 8px 18px; border-radius: 999px; font-weight: 900; background: linear-gradient(90deg, #2fbf5b, #0E8E8E); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); animation: wobble 0.5s ease-in-out infinite alternate; pointer-events: none; }
 .hint { position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 9; padding: 9px 18px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13.5px; pointer-events: none; animation: fadeIn 1s 0.6s both; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 960px) { .hint { display: none; } }
 
 .privacy, .win { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; }
 .privacy { background: rgba(10, 8, 14, 0.82); animation: fadeIn 0.3s both; pointer-events: none; }
